@@ -1,0 +1,1512 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 50 &&
+             data.city is string &&
+             data.city.size() >= 1 &&
+             data.city.size() <= 40 &&
+             data.locality is string &&
+             data.locality.size() <= 60 &&
+             data.householdMembers is int &&
+             data.householdMembers >= 1 &&
+             data.householdMembers <= 20 &&
+             data.dailyGoalLiters is int &&
+             data.dailyGoalLiters >= 50 &&
+             data.dailyGoalLiters <= 5000 &&
+             data.meterMode in ['SMART_METER', 'MANUAL_LOG'] &&
+             data.totalLitersUsed is int &&
+             data.totalLitersUsed >= 0 &&
+             data.totalLitersUsed <= 100000000 &&
+             data.totalLitersSaved is int &&
+             data.totalLitersSaved >= 0 &&
+             data.totalLitersSaved <= 100000000 &&
+             data.streakDays is int &&
+             data.streakDays >= 0 &&
+             data.streakDays <= 36500 &&
+             data.activeLeaksCount is int &&
+             data.activeLeaksCount >= 0 &&
+             data.activeLeaksCount <= 1000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidWaterLog(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.category in ['BATHROOM', 'KITCHEN', 'LAUNDRY', 'GARDEN', 'DRINKING', 'CLEANING', 'TANK_REFILL'] &&
+             data.liters is int &&
+             data.liters >= 1 &&
+             data.liters <= 10000 &&
+             (!('flowRateLpm' in data) || ((data.flowRateLpm is int || data.flowRateLpm is float) && data.flowRateLpm >= 0 && data.flowRateLpm <= 200)) &&
+             (!('note' in data) || (data.note is string && data.note.size() <= 140)) &&
+             data.dayKey is string &&
+             data.dayKey.size() == 10 &&
+             data.dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.source in ['MANUAL', 'QUICK_TAP', 'METER_CHECK'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidLeakAlert(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.title is string &&
+             data.title.size() >= 1 &&
+             data.title.size() <= 80 &&
+             data.location is string &&
+             data.location.size() >= 1 &&
+             data.location.size() <= 50 &&
+             data.severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+             data.estimatedLossLph is int &&
+             data.estimatedLossLph >= 1 &&
+             data.estimatedLossLph <= 1000 &&
+             data.status in ['OPEN', 'RESOLVED', 'DISMISSED'] &&
+             data.detectionReason is string &&
+             data.detectionReason.size() >= 1 &&
+             data.detectionReason.size() <= 160 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt) &&
+             (!('resolvedAt' in data) || isValidTimestamp(data.resolvedAt));
+    }
+
+    function isValidLeaderboardEntry(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.visibility == 'PUBLIC' &&
+             data.displayName is string &&
+             data.displayName.size() >= 1 &&
+             data.displayName.size() <= 50 &&
+             data.city is string &&
+             data.city.size() >= 1 &&
+             data.city.size() <= 40 &&
+             data.locality is string &&
+             data.locality.size() <= 60 &&
+             data.householdMembers is int &&
+             data.householdMembers >= 1 &&
+             data.householdMembers <= 20 &&
+             data.monthlySavingsLiters is int &&
+             data.monthlySavingsLiters >= 0 &&
+             data.monthlySavingsLiters <= 1000000 &&
+             data.efficiencyPct is int &&
+             data.efficiencyPct >= 0 &&
+             data.efficiencyPct <= 100 &&
+             data.streakDays is int &&
+             data.streakDays >= 0 &&
+             data.streakDays <= 36500 &&
+             data.badgeTier in ['STARTER', 'SAVER', 'GUARDIAN', 'CHAMPION'] &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidViralKit(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.userId == request.auth.uid &&
+             data.videoName is string && data.videoName.size() <= 140 &&
+             data.language is string && data.language.size() <= 40 &&
+             data.viralTopic is string && data.viralTopic.size() >= 1 && data.viralTopic.size() <= 140 &&
+             data.viralScore is int && data.viralScore >= 0 && data.viralScore <= 100 &&
+             data.contentSummary is string && data.contentSummary.size() <= 400 &&
+             data.ytTitle is string && data.ytTitle.size() <= 160 &&
+             data.ytAltTitle is string && data.ytAltTitle.size() <= 160 &&
+             data.ytHook is string && data.ytHook.size() <= 300 &&
+             data.ytDescription is string && data.ytDescription.size() <= 1500 &&
+             data.ytHashtags is string && data.ytHashtags.size() <= 400 &&
+             data.ytBestTime is string && data.ytBestTime.size() <= 120 &&
+             data.ytStrategy is string && data.ytStrategy.size() <= 700 &&
+             data.igHook is string && data.igHook.size() <= 300 &&
+             data.igCaption is string && data.igCaption.size() <= 1200 &&
+             data.igHashtags is string && data.igHashtags.size() <= 500 &&
+             data.igCoverTip is string && data.igCoverTip.size() <= 300 &&
+             data.igBestTime is string && data.igBestTime.size() <= 120 &&
+             data.igStrategy is string && data.igStrategy.size() <= 700 &&
+             data.fbHeadline is string && data.fbHeadline.size() <= 200 &&
+             data.fbPost is string && data.fbPost.size() <= 1200 &&
+             data.fbHashtags is string && data.fbHashtags.size() <= 350 &&
+             data.fbBestTime is string && data.fbBestTime.size() <= 120 &&
+             data.fbStrategy is string && data.fbStrategy.size() <= 700 &&
+             data.growthChecklist is string && data.growthChecklist.size() <= 800 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 1. Private household profile (owner-only)
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'city', 'locality',
+                         'householdMembers', 'dailyGoalLiters', 'meterMode',
+                         'totalLitersUsed', 'totalLitersSaved', 'streakDays',
+                         'activeLeaksCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'city', 'locality',
+                         'householdMembers', 'dailyGoalLiters', 'meterMode',
+                         'totalLitersUsed', 'totalLitersSaved', 'streakDays',
+                         'activeLeaksCount', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'city', 'locality',
+                         'householdMembers', 'dailyGoalLiters', 'meterMode',
+                         'totalLitersUsed', 'totalLitersSaved', 'streakDays',
+                         'activeLeaksCount', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      // 2. Household water consumption logs (owner-scoped subcollection)
+      match /water_logs/{logId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(logId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         request.auth.uid == userId &&
+                         isValidWaterLog(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'liters', 'dayKey', 'source', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'liters', 'flowRateLpm', 'note',
+                           'dayKey', 'source', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(logId) &&
+                         request.auth.uid == userId &&
+                         isValidWaterLog(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'category', 'liters', 'flowRateLpm', 'note',
+                           'dayKey', 'source', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(logId) && request.auth.uid == userId;
+      }
+
+      // 3. Leak detection alerts (owner-scoped subcollection with terminal state lock)
+      match /leak_alerts/{alertId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(alertId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(alertId) &&
+                         request.auth.uid == userId &&
+                         isValidLeakAlert(incoming(), userId) &&
+                         incoming().status == 'OPEN' &&
+                         !('resolvedAt' in incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'location', 'severity',
+                           'estimatedLossLph', 'status', 'detectionReason',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'location', 'severity',
+                           'estimatedLossLph', 'status', 'detectionReason',
+                           'createdAt', 'updatedAt', 'resolvedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(alertId) &&
+                         request.auth.uid == userId &&
+                         isValidLeakAlert(incoming(), userId) &&
+                         existing().status == 'OPEN' &&
+                         incoming().status in ['RESOLVED', 'DISMISSED'] &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'resolvedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(alertId) && request.auth.uid == userId;
+      }
+
+      // 3b. Saved AI Viral Studio video launch kits (owner-scoped subcollection)
+      match /viral_kits/{kitId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(kitId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(kitId) &&
+                         request.auth.uid == userId &&
+                         isValidViralKit(incoming(), userId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'videoName', 'language', 'viralTopic', 'viralScore', 'contentSummary',
+                           'ytTitle', 'ytAltTitle', 'ytHook', 'ytDescription', 'ytHashtags', 'ytBestTime', 'ytStrategy',
+                           'igHook', 'igCaption', 'igHashtags', 'igCoverTip', 'igBestTime', 'igStrategy',
+                           'fbHeadline', 'fbPost', 'fbHashtags', 'fbBestTime', 'fbStrategy',
+                           'growthChecklist', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'videoName', 'language', 'viralTopic', 'viralScore', 'contentSummary',
+                           'ytTitle', 'ytAltTitle', 'ytHook', 'ytDescription', 'ytHashtags', 'ytBestTime', 'ytStrategy',
+                           'igHook', 'igCaption', 'igHashtags', 'igCoverTip', 'igBestTime', 'igStrategy',
+                           'fbHeadline', 'fbPost', 'fbHashtags', 'fbBestTime', 'fbStrategy',
+                           'growthChecklist', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(kitId) && request.auth.uid == userId;
+      }
+
+      // 3c. Hotel & Restaurant rooms, dining tables, and utility zones
+      match /hotel_units/{unitId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(unitId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(unitId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().unitType in ['ROOM', 'TABLE', 'ZONE'] &&
+                         incoming().code is string && incoming().code.size() >= 1 && incoming().code.size() <= 16 &&
+                         incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 60 &&
+                         incoming().status in ['READY', 'OCCUPIED', 'CLEANING', 'MAINTENANCE'] &&
+                         incoming().waterLitersToday is int && incoming().waterLitersToday >= 0 && incoming().waterLitersToday <= 50000 &&
+                         incoming().coversOrGuests is int && incoming().coversOrGuests >= 0 && incoming().coversOrGuests <= 500 &&
+                         incoming().note is string && incoming().note.size() <= 140 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'unitType', 'code', 'name', 'status',
+                           'waterLitersToday', 'coversOrGuests', 'note', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'unitType', 'code', 'name', 'status',
+                           'waterLitersToday', 'coversOrGuests', 'note', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(unitId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().status in ['READY', 'OCCUPIED', 'CLEANING', 'MAINTENANCE'] &&
+                         incoming().waterLitersToday is int && incoming().waterLitersToday >= 0 && incoming().waterLitersToday <= 50000 &&
+                         incoming().coversOrGuests is int && incoming().coversOrGuests >= 0 && incoming().coversOrGuests <= 500 &&
+                         incoming().note is string && incoming().note.size() <= 140 &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'status', 'waterLitersToday', 'coversOrGuests', 'note', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(unitId) && request.auth.uid == userId;
+      }
+
+      // 3d. Daily FSSAI hygiene, housekeeping, water & staff SOP checklists
+      match /hotel_checklists/{taskId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(taskId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(taskId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().dept in ['KITCHEN', 'HOUSEKEEPING', 'WATER_UTILITY', 'FRONT_DESK', 'SAFETY'] &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+                         incoming().shift in ['MORNING', 'EVENING', 'CLOSING'] &&
+                         incoming().isDone is bool &&
+                         incoming().dayKey is string && incoming().dayKey.size() == 10 && incoming().dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                         incoming().assignee is string && incoming().assignee.size() <= 40 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'dept', 'title', 'shift', 'isDone', 'dayKey', 'assignee', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dept', 'title', 'shift', 'isDone', 'dayKey', 'assignee', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(taskId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().isDone is bool &&
+                         incoming().assignee is string && incoming().assignee.size() <= 40 &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'isDone', 'assignee', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(taskId) && request.auth.uid == userId;
+      }
+
+      // 3e. Hotel & Restaurant bills, water tankers, LPG, utilities & inventory expenses
+      match /hotel_expenses/{expenseId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(expenseId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(expenseId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().category in ['WATER_TANKER', 'ELECTRICITY', 'LPG_GAS', 'GROCERIES', 'LAUNDRY', 'MAINTENANCE', 'STAFF', 'OTHER'] &&
+                         incoming().vendor is string && incoming().vendor.size() >= 1 && incoming().vendor.size() <= 80 &&
+                         incoming().amountInr is int && incoming().amountInr >= 1 && incoming().amountInr <= 10000000 &&
+                         incoming().gstPct is int && incoming().gstPct >= 0 && incoming().gstPct <= 28 &&
+                         incoming().quantityNote is string && incoming().quantityNote.size() <= 100 &&
+                         incoming().dayKey is string && incoming().dayKey.size() == 10 && incoming().dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                         incoming().isPaid is bool &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'category', 'vendor', 'amountInr', 'gstPct',
+                           'quantityNote', 'dayKey', 'isPaid', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'category', 'vendor', 'amountInr', 'gstPct',
+                           'quantityNote', 'dayKey', 'isPaid', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(expenseId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().isPaid is bool &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'isPaid', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(expenseId) && request.auth.uid == userId;
+      }
+
+      // 3f. Service tickets, maintenance issues & guest eco-ratings/feedback
+      match /hotel_tickets/{ticketId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(ticketId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(ticketId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().ticketType in ['MAINTENANCE', 'PLUMBING', 'KITCHEN_OPS', 'HYGIENE', 'SERVICE_DELAY', 'GUEST_FEEDBACK'] &&
+                         incoming().dept in ['KITCHEN', 'HOUSEKEEPING', 'WATER_UTILITY', 'FRONT_DESK', 'SAFETY'] &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 90 &&
+                         incoming().description is string && incoming().description.size() <= 300 &&
+                         incoming().location is string && incoming().location.size() <= 60 &&
+                         incoming().severity in ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] &&
+                         incoming().status == 'OPEN' &&
+                         (!('rating' in incoming()) || (incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5)) &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         !('resolvedAt' in incoming()) &&
+                         incoming().keys().hasAll([
+                           'userId', 'ticketType', 'dept', 'title', 'description',
+                           'location', 'severity', 'status', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'ticketType', 'dept', 'title', 'description',
+                           'location', 'severity', 'status', 'rating', 'createdAt', 'updatedAt', 'resolvedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(ticketId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+                         (!('resolvedAt' in incoming()) || isValidTimestamp(incoming().resolvedAt)) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'resolvedAt', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(ticketId) && request.auth.uid == userId;
+      }
+
+      // 3g. Saved AI Hotel & Restaurant problem-solver SOP action plans
+      match /hotel_ai_plans/{planId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(planId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(planId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().problemSummary is string && incoming().problemSummary.size() >= 1 && incoming().problemSummary.size() <= 160 &&
+                         incoming().language is string && incoming().language.size() <= 30 &&
+                         incoming().rootCause is string && incoming().rootCause.size() <= 500 &&
+                         incoming().urgency is string && incoming().urgency.size() <= 30 &&
+                         incoming().monthlySavingsInr is int && incoming().monthlySavingsInr >= 0 && incoming().monthlySavingsInr <= 10000000 &&
+                         incoming().waterImpactLiters is int && incoming().waterImpactLiters >= 0 && incoming().waterImpactLiters <= 1000000 &&
+                         incoming().immediateSteps is string && incoming().immediateSteps.size() <= 1200 &&
+                         incoming().staffSop is string && incoming().staffSop.size() <= 1200 &&
+                         incoming().preventionTips is string && incoming().preventionTips.size() <= 1000 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'problemSummary', 'language', 'rootCause', 'urgency',
+                           'monthlySavingsInr', 'waterImpactLiters', 'immediateSteps',
+                           'staffSop', 'preventionTips', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'problemSummary', 'language', 'rootCause', 'urgency',
+                           'monthlySavingsInr', 'waterImpactLiters', 'immediateSteps',
+                           'staffSop', 'preventionTips', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(planId) && request.auth.uid == userId;
+      }
+
+      // 3h. Digital Menu & QR Code menu items (owner-scoped subcollection)
+      match /menu_items/{itemId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(itemId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(itemId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 80 &&
+                         incoming().category in ['STARTERS', 'MAIN_COURSE', 'BREADS', 'RICE_BIRYANI', 'CHINESE', 'SOUTH_INDIAN', 'BEVERAGES', 'DESSERTS'] &&
+                         incoming().priceInr is int && incoming().priceInr >= 1 && incoming().priceInr <= 50000 &&
+                         incoming().dietary in ['VEG', 'NON_VEG', 'VEGAN', 'JAIN'] &&
+                         incoming().description is string && incoming().description.size() <= 180 &&
+                         incoming().spiceLevel in ['MILD', 'MEDIUM', 'SPICY'] &&
+                         incoming().isBestseller is bool &&
+                         incoming().isAvailable is bool &&
+                         incoming().waterTag is string && incoming().waterTag.size() <= 40 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'name', 'category', 'priceInr', 'dietary',
+                           'description', 'spiceLevel', 'isBestseller', 'isAvailable',
+                           'waterTag', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'name', 'category', 'priceInr', 'dietary',
+                           'description', 'spiceLevel', 'isBestseller', 'isAvailable',
+                           'waterTag', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(itemId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 80 &&
+                         incoming().category in ['STARTERS', 'MAIN_COURSE', 'BREADS', 'RICE_BIRYANI', 'CHINESE', 'SOUTH_INDIAN', 'BEVERAGES', 'DESSERTS'] &&
+                         incoming().priceInr is int && incoming().priceInr >= 1 && incoming().priceInr <= 50000 &&
+                         incoming().dietary in ['VEG', 'NON_VEG', 'VEGAN', 'JAIN'] &&
+                         incoming().description is string && incoming().description.size() <= 180 &&
+                         incoming().spiceLevel in ['MILD', 'MEDIUM', 'SPICY'] &&
+                         incoming().isBestseller is bool &&
+                         incoming().isAvailable is bool &&
+                         incoming().waterTag is string && incoming().waterTag.size() <= 40 &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'category', 'priceInr', 'dietary', 'description',
+                           'spiceLevel', 'isBestseller', 'isAvailable', 'waterTag', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(itemId) && request.auth.uid == userId;
+      }
+
+      // 3i. Short Reels / Video Creator entries earning reward points
+      match /reels/{reelId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(reelId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(reelId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+                         incoming().caption is string && incoming().caption.size() <= 300 &&
+                         incoming().category in ['WATER_SAVING', 'HOTEL_REVIEW', 'FOOD_DINING', 'ECO_CHALLENGE', 'ROOM_TOUR'] &&
+                         incoming().hashtags is string && incoming().hashtags.size() <= 200 &&
+                         incoming().durationSec is int && incoming().durationSec >= 1 && incoming().durationSec <= 600 &&
+                         incoming().videoName is string && incoming().videoName.size() <= 140 &&
+                         incoming().pointsEarned is int && incoming().pointsEarned >= 10 && incoming().pointsEarned <= 150 &&
+                         incoming().dayKey is string && incoming().dayKey.size() == 10 && incoming().dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'caption', 'category', 'hashtags',
+                           'durationSec', 'videoName', 'pointsEarned', 'dayKey', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'caption', 'category', 'hashtags',
+                           'durationSec', 'videoName', 'pointsEarned', 'dayKey', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(reelId) && request.auth.uid == userId;
+      }
+
+      // 3j. Reward Points Wallet (single summary doc per user)
+      match /reward_wallet/{walletId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(walletId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         walletId == 'summary' &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().balancePoints is int && incoming().balancePoints >= 0 && incoming().balancePoints <= 150 &&
+                         incoming().totalEarned is int && incoming().totalEarned >= 0 && incoming().totalEarned <= 150 &&
+                         incoming().totalRedeemed is int && incoming().totalRedeemed == 0 &&
+                         incoming().balancePoints == incoming().totalEarned - incoming().totalRedeemed &&
+                         incoming().reelsCount is int && incoming().reelsCount >= 0 && incoming().reelsCount <= 1 &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'balancePoints', 'totalEarned', 'totalRedeemed', 'reelsCount', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'balancePoints', 'totalEarned', 'totalRedeemed', 'reelsCount', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         walletId == 'summary' &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().balancePoints is int && incoming().balancePoints >= 0 && incoming().balancePoints <= 1000000 &&
+                         incoming().totalEarned is int && incoming().totalEarned >= existing().totalEarned && incoming().totalEarned <= existing().totalEarned + 150 &&
+                         incoming().totalRedeemed is int && incoming().totalRedeemed >= 0 && incoming().totalRedeemed <= incoming().totalEarned &&
+                         incoming().balancePoints == incoming().totalEarned - incoming().totalRedeemed &&
+                         incoming().reelsCount is int && incoming().reelsCount >= existing().reelsCount && incoming().reelsCount <= existing().reelsCount + 1 &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'balancePoints', 'totalEarned', 'totalRedeemed', 'reelsCount', 'updatedAt'
+                         ]);
+
+        allow delete: if false;
+      }
+
+      // 3k. Reward Point Transactions ledger (immutable)
+      match /point_transactions/{txId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(txId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(txId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().txType in ['EARN_REEL', 'REDEEM_BOOKING', 'REFUND_BOOKING'] &&
+                         incoming().points is int && incoming().points >= 1 && incoming().points <= 1000000 &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 100 &&
+                         incoming().rupeeValue is int && incoming().rupeeValue >= 0 && incoming().rupeeValue <= 500000 &&
+                         incoming().dayKey is string && incoming().dayKey.size() == 10 && incoming().dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'txType', 'points', 'title', 'rupeeValue', 'dayKey', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'txType', 'points', 'title', 'rupeeValue', 'dayKey', 'createdAt'
+                         ]);
+
+        allow update: if false;
+        allow delete: if false;
+      }
+
+      // 3l. Hotel & Restaurant Bookings with Reward Points Discount
+      match /bookings/{bookingId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(bookingId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().bookingType in ['HOTEL_ROOM', 'RESTAURANT_TABLE'] &&
+                         incoming().itemName is string && incoming().itemName.size() >= 1 && incoming().itemName.size() <= 80 &&
+                         incoming().guestName is string && incoming().guestName.size() >= 1 && incoming().guestName.size() <= 60 &&
+                         incoming().dateKey is string && incoming().dateKey.size() == 10 && incoming().dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                         incoming().timeSlot is string && incoming().timeSlot.size() >= 1 && incoming().timeSlot.size() <= 30 &&
+                         incoming().guestsOrNights is int && incoming().guestsOrNights >= 1 && incoming().guestsOrNights <= 30 &&
+                         incoming().baseAmountInr is int && incoming().baseAmountInr >= 50 && incoming().baseAmountInr <= 500000 &&
+                         incoming().pointsUsed is int && incoming().pointsUsed >= 0 && incoming().pointsUsed <= 100000 &&
+                         incoming().discountInr is int && incoming().discountInr >= 0 && incoming().discountInr <= 250000 &&
+                         incoming().discountInr * 2 == incoming().pointsUsed &&
+                         incoming().discountInr <= incoming().baseAmountInr / 2 &&
+                         incoming().gstInr is int && incoming().gstInr >= 0 && incoming().gstInr <= 150000 &&
+                         incoming().finalAmountInr is int && incoming().finalAmountInr >= 0 && incoming().finalAmountInr <= 500000 &&
+                         incoming().finalAmountInr == (incoming().baseAmountInr - incoming().discountInr) + incoming().gstInr &&
+                         incoming().status == 'CONFIRMED' &&
+                         incoming().bookingCode is string && incoming().bookingCode.size() >= 4 && incoming().bookingCode.size() <= 20 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'bookingType', 'itemName', 'guestName', 'dateKey', 'timeSlot',
+                           'guestsOrNights', 'baseAmountInr', 'pointsUsed', 'discountInr',
+                           'gstInr', 'finalAmountInr', 'status', 'bookingCode', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'bookingType', 'itemName', 'guestName', 'dateKey', 'timeSlot',
+                           'guestsOrNights', 'baseAmountInr', 'pointsUsed', 'discountInr',
+                           'gstInr', 'finalAmountInr', 'status', 'bookingCode', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(bookingId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status == 'CONFIRMED' &&
+                         incoming().status == 'CANCELLED' &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // 3m. JalTube user video interactions (likes, dislikes, watch later, history progress)
+      match /video_interactions/{videoId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(videoId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(videoId) &&
+                                 request.auth.uid == userId &&
+                                 incoming().userId == userId &&
+                                 incoming().userId == request.auth.uid &&
+                                 incoming().videoId == videoId &&
+                                 incoming().reaction in ['LIKE', 'DISLIKE', 'NONE'] &&
+                                 incoming().savedWatchLater is bool &&
+                                 incoming().watchProgressSec is int && incoming().watchProgressSec >= 0 && incoming().watchProgressSec <= 86400 &&
+                                 incoming().videoTitle is string && incoming().videoTitle.size() <= 120 &&
+                                 incoming().channelName is string && incoming().channelName.size() <= 60 &&
+                                 incoming().isShort is bool &&
+                                 isValidTimestamp(incoming().updatedAt) &&
+                                 incoming().keys().hasAll([
+                                   'userId', 'videoId', 'reaction', 'savedWatchLater',
+                                   'watchProgressSec', 'videoTitle', 'channelName', 'isShort', 'updatedAt'
+                                 ]) &&
+                                 incoming().keys().hasOnly([
+                                   'userId', 'videoId', 'reaction', 'savedWatchLater',
+                                   'watchProgressSec', 'videoTitle', 'channelName', 'isShort', 'updatedAt'
+                                 ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(videoId) && request.auth.uid == userId;
+      }
+
+      // 3n. JalTube channel subscriptions (owner-scoped)
+      match /subscriptions/{channelId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(channelId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(channelId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().channelId == channelId &&
+                         incoming().channelName is string && incoming().channelName.size() >= 1 && incoming().channelName.size() <= 60 &&
+                         incoming().notificationsOn is bool &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         incoming().keys().hasAll(['userId', 'channelId', 'channelName', 'notificationsOn', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'channelId', 'channelName', 'notificationsOn', 'createdAt']);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(channelId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().channelId == existing().channelId &&
+                         incoming().notificationsOn is bool &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['notificationsOn']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(channelId) && request.auth.uid == userId;
+      }
+
+      // 3o. JalTube custom playlists (owner-scoped, bounded max 100 items)
+      match /playlists/{playlistId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(playlistId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(playlistId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 60 &&
+                         incoming().videoIds is list && incoming().videoIds.size() <= 100 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll(['userId', 'title', 'videoIds', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'videoIds', 'createdAt', 'updatedAt']);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(playlistId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 60 &&
+                         incoming().videoIds is list && incoming().videoIds.size() <= 100 &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'videoIds', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(playlistId) && request.auth.uid == userId;
+      }
+
+      // 3p. JalMart shopping cart items (owner-scoped, qty 1..20)
+      match /shop_cart/{productId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(productId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(productId) &&
+                                 request.auth.uid == userId &&
+                                 incoming().userId == userId &&
+                                 incoming().userId == request.auth.uid &&
+                                 incoming().productId == productId &&
+                                 incoming().quantity is int && incoming().quantity >= 1 && incoming().quantity <= 20 &&
+                                 isValidTimestamp(incoming().updatedAt) &&
+                                 incoming().keys().hasAll(['userId', 'productId', 'quantity', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['userId', 'productId', 'quantity', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(productId) && request.auth.uid == userId;
+      }
+
+      // 3q. JalMart wishlist items (owner-scoped)
+      match /shop_wishlist/{productId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(productId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(productId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().productId == productId &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         incoming().keys().hasAll(['userId', 'productId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'productId', 'createdAt']);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(productId) && request.auth.uid == userId;
+      }
+
+      // 3r. JalMart delivery addresses (owner-scoped, Indian 10-digit phone & 6-digit pincode)
+      match /shop_addresses/{addressId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(addressId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(addressId) &&
+                                 request.auth.uid == userId &&
+                                 incoming().userId == userId &&
+                                 incoming().userId == request.auth.uid &&
+                                 incoming().fullName is string && incoming().fullName.size() >= 2 && incoming().fullName.size() <= 60 &&
+                                 incoming().phone is string && incoming().phone.matches('^[0-9]{10}$') &&
+                                 incoming().pincode is string && incoming().pincode.matches('^[1-9][0-9]{5}$') &&
+                                 incoming().addressLine is string && incoming().addressLine.size() >= 5 && incoming().addressLine.size() <= 160 &&
+                                 incoming().city is string && incoming().city.size() >= 2 && incoming().city.size() <= 50 &&
+                                 incoming().label in ['HOME', 'HOTEL', 'WORK'] &&
+                                 isValidTimestamp(incoming().updatedAt) &&
+                                 incoming().keys().hasAll(['userId', 'fullName', 'phone', 'pincode', 'addressLine', 'city', 'label', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['userId', 'fullName', 'phone', 'pincode', 'addressLine', 'city', 'label', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(addressId) && request.auth.uid == userId;
+      }
+
+      // 3s. JalMart orders (owner-scoped, strict server-side pricing math & immutable status transitions)
+      match /shop_orders/{orderId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(orderId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(orderId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().orderCode is string && incoming().orderCode.size() >= 4 && incoming().orderCode.size() <= 20 &&
+                         incoming().itemCount is int && incoming().itemCount >= 1 && incoming().itemCount <= 100 &&
+                         incoming().itemsSummary is string && incoming().itemsSummary.size() >= 1 && incoming().itemsSummary.size() <= 400 &&
+                         incoming().shippingAddress is string && incoming().shippingAddress.size() >= 5 && incoming().shippingAddress.size() <= 260 &&
+                         incoming().paymentMode in ['COD', 'UPI_ON_DELIVERY'] &&
+                         incoming().subtotalInr is int && incoming().subtotalInr >= 1 && incoming().subtotalInr <= 500000 &&
+                         incoming().pointsUsed is int && incoming().pointsUsed >= 0 && incoming().pointsUsed <= 100000 &&
+                         incoming().discountInr is int && incoming().discountInr >= 0 && incoming().discountInr <= 250000 &&
+                         incoming().discountInr * 2 == incoming().pointsUsed &&
+                         incoming().discountInr <= incoming().subtotalInr / 2 &&
+                         incoming().deliveryFeeInr is int && incoming().deliveryFeeInr >= 0 && incoming().deliveryFeeInr <= 500 &&
+                         incoming().gstInr is int && incoming().gstInr >= 0 && incoming().gstInr <= 150000 &&
+                         incoming().finalTotalInr is int && incoming().finalTotalInr >= 0 && incoming().finalTotalInr <= 700000 &&
+                         incoming().finalTotalInr == (incoming().subtotalInr - incoming().discountInr) + incoming().deliveryFeeInr + incoming().gstInr &&
+                         incoming().status == 'PLACED' &&
+                         incoming().dayKey is string && incoming().dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'orderCode', 'itemCount', 'itemsSummary', 'shippingAddress',
+                           'paymentMode', 'subtotalInr', 'pointsUsed', 'discountInr',
+                           'deliveryFeeInr', 'gstInr', 'finalTotalInr', 'status', 'dayKey',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'orderCode', 'itemCount', 'itemsSummary', 'shippingAddress',
+                           'paymentMode', 'subtotalInr', 'pointsUsed', 'discountInr',
+                           'deliveryFeeInr', 'gstInr', 'finalTotalInr', 'status', 'dayKey',
+                           'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(orderId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         existing().status == 'PLACED' &&
+                         incoming().status == 'CANCELLED' &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // 3t. JalChat private per-room preferences (pin, mute, archive, unread)
+      match /chat_prefs/{roomId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(roomId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(roomId) &&
+                                 request.auth.uid == userId &&
+                                 incoming().userId == userId &&
+                                 incoming().userId == request.auth.uid &&
+                                 incoming().roomId == roomId &&
+                                 incoming().pinned is bool &&
+                                 incoming().muted is bool &&
+                                 incoming().archived is bool &&
+                                 incoming().unreadCount is int && incoming().unreadCount >= 0 && incoming().unreadCount <= 9999 &&
+                                 isValidTimestamp(incoming().updatedAt) &&
+                                 incoming().keys().hasAll(['userId', 'roomId', 'pinned', 'muted', 'archived', 'unreadCount', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['userId', 'roomId', 'pinned', 'muted', 'archived', 'unreadCount', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(roomId) && request.auth.uid == userId;
+      }
+
+      // 3u. JalMaps saved places (Home, Hotel, Work, Favorite)
+      match /saved_places/{placeId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(placeId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create, update: if isSignedIn() &&
+                                 isValidId(userId) &&
+                                 isValidId(placeId) &&
+                                 request.auth.uid == userId &&
+                                 incoming().userId == userId &&
+                                 incoming().userId == request.auth.uid &&
+                                 incoming().label in ['HOME', 'HOTEL', 'WORK', 'FAVORITE'] &&
+                                 incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 60 &&
+                                 incoming().address is string && incoming().address.size() >= 1 && incoming().address.size() <= 180 &&
+                                 (incoming().lat is int || incoming().lat is float) && incoming().lat >= -90 && incoming().lat <= 90 &&
+                                 (incoming().lng is int || incoming().lng is float) && incoming().lng >= -180 && incoming().lng <= 180 &&
+                                 isValidTimestamp(incoming().createdAt) &&
+                                 isValidTimestamp(incoming().updatedAt) &&
+                                 incoming().keys().hasAll(['userId', 'label', 'title', 'address', 'lat', 'lng', 'createdAt', 'updatedAt']) &&
+                                 incoming().keys().hasOnly(['userId', 'label', 'title', 'address', 'lat', 'lng', 'createdAt', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(placeId) && request.auth.uid == userId;
+      }
+
+      // 3v. JalMaps Rapido/Ola/Uber ride bookings with Reel Points math & status lock
+      match /ride_bookings/{rideId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(rideId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(rideId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().rideCode is string && incoming().rideCode.size() >= 4 && incoming().rideCode.size() <= 20 &&
+                         incoming().vehicleType in ['BIKE', 'AUTO', 'MINI', 'SEDAN', 'EV_CAB'] &&
+                         incoming().pickupLabel is string && incoming().pickupLabel.size() >= 1 && incoming().pickupLabel.size() <= 100 &&
+                         (incoming().pickupLat is int || incoming().pickupLat is float) && incoming().pickupLat >= -90 && incoming().pickupLat <= 90 &&
+                         (incoming().pickupLng is int || incoming().pickupLng is float) && incoming().pickupLng >= -180 && incoming().pickupLng <= 180 &&
+                         incoming().dropLabel is string && incoming().dropLabel.size() >= 1 && incoming().dropLabel.size() <= 100 &&
+                         (incoming().dropLat is int || incoming().dropLat is float) && incoming().dropLat >= -90 && incoming().dropLat <= 90 &&
+                         (incoming().dropLng is int || incoming().dropLng is float) && incoming().dropLng >= -180 && incoming().dropLng <= 180 &&
+                         (incoming().distanceKm is int || incoming().distanceKm is float) && incoming().distanceKm >= 0.1 && incoming().distanceKm <= 500 &&
+                         incoming().etaMins is int && incoming().etaMins >= 1 && incoming().etaMins <= 600 &&
+                         incoming().baseFareInr is int && incoming().baseFareInr >= 10 && incoming().baseFareInr <= 50000 &&
+                         incoming().pointsUsed is int && incoming().pointsUsed >= 0 && incoming().pointsUsed <= 50000 &&
+                         incoming().discountInr is int && incoming().discountInr >= 0 && incoming().discountInr <= 25000 &&
+                         incoming().discountInr * 2 == incoming().pointsUsed &&
+                         incoming().discountInr <= incoming().baseFareInr / 2 &&
+                         incoming().finalFareInr is int && incoming().finalFareInr == (incoming().baseFareInr - incoming().discountInr) &&
+                         incoming().status == 'SEARCHING' &&
+                         incoming().driverName is string && incoming().driverName.size() <= 60 &&
+                         incoming().vehicleNo is string && incoming().vehicleNo.size() <= 24 &&
+                         incoming().dayKey is string && incoming().dayKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'rideCode', 'vehicleType', 'pickupLabel', 'pickupLat', 'pickupLng',
+                           'dropLabel', 'dropLat', 'dropLng', 'distanceKm', 'etaMins',
+                           'baseFareInr', 'pointsUsed', 'discountInr', 'finalFareInr',
+                           'status', 'driverName', 'vehicleNo', 'dayKey', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'rideCode', 'vehicleType', 'pickupLabel', 'pickupLat', 'pickupLng',
+                           'dropLabel', 'dropLat', 'dropLng', 'distanceKm', 'etaMins',
+                           'baseFareInr', 'pointsUsed', 'discountInr', 'finalFareInr',
+                           'status', 'driverName', 'vehicleNo', 'dayKey', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(rideId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (
+                           (existing().status == 'SEARCHING' && incoming().status in ['DRIVER_ASSIGNED', 'CANCELLED']) ||
+                           (existing().status == 'DRIVER_ASSIGNED' && incoming().status in ['ARRIVING', 'CANCELLED']) ||
+                           (existing().status == 'ARRIVING' && incoming().status in ['ON_TRIP', 'CANCELLED']) ||
+                           (existing().status == 'ON_TRIP' && incoming().status == 'COMPLETED')
+                         ) &&
+                         incoming().driverName is string && incoming().driverName.size() <= 60 &&
+                         incoming().vehicleNo is string && incoming().vehicleNo.size() <= 24 &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'driverName', 'vehicleNo', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      // 3w. OneFlow AI Second Brain & Universal Action Vault items (strict per-user isolation)
+      match /oneflow_items/{itemId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(itemId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(itemId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+                         incoming().summary is string && incoming().summary.size() >= 1 && incoming().summary.size() <= 500 &&
+                         incoming().rawText is string && incoming().rawText.size() <= 2000 &&
+                         incoming().category in ['BILLS', 'TICKETS', 'HEALTH', 'IDEAS', 'CONTACTS', 'OTHER'] &&
+                         incoming().sourceType in ['PHOTO', 'VOICE', 'LINK', 'TEXT', 'PDF_NOTE'] &&
+                         incoming().tagsCsv is string && incoming().tagsCsv.size() <= 240 &&
+                         incoming().dueDateIso is string && (incoming().dueDateIso == '' || incoming().dueDateIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+                         incoming().amountInr is int && incoming().amountInr >= 0 && incoming().amountInr <= 10000000 &&
+                         incoming().refCode is string && incoming().refCode.size() <= 64 &&
+                         incoming().sourceUrl is string && incoming().sourceUrl.size() <= 500 &&
+                         (incoming().sourceUrl == '' || incoming().sourceUrl.matches('^https?://.+')) &&
+                         incoming().actionTip is string && incoming().actionTip.size() <= 240 &&
+                         incoming().reminderDone is bool &&
+                         incoming().pinned is bool &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'userId', 'title', 'summary', 'rawText', 'category', 'sourceType',
+                           'tagsCsv', 'dueDateIso', 'amountInr', 'refCode', 'sourceUrl',
+                           'actionTip', 'reminderDone', 'pinned', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'title', 'summary', 'rawText', 'category', 'sourceType',
+                           'tagsCsv', 'dueDateIso', 'amountInr', 'refCode', 'sourceUrl',
+                           'actionTip', 'reminderDone', 'pinned', 'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(itemId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().title is string && incoming().title.size() >= 1 && incoming().title.size() <= 120 &&
+                         incoming().summary is string && incoming().summary.size() >= 1 && incoming().summary.size() <= 500 &&
+                         incoming().category in ['BILLS', 'TICKETS', 'HEALTH', 'IDEAS', 'CONTACTS', 'OTHER'] &&
+                         incoming().tagsCsv is string && incoming().tagsCsv.size() <= 240 &&
+                         incoming().dueDateIso is string && (incoming().dueDateIso == '' || incoming().dueDateIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')) &&
+                         incoming().amountInr is int && incoming().amountInr >= 0 && incoming().amountInr <= 10000000 &&
+                         incoming().refCode is string && incoming().refCode.size() <= 64 &&
+                         incoming().actionTip is string && incoming().actionTip.size() <= 240 &&
+                         incoming().reminderDone is bool &&
+                         incoming().pinned is bool &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'summary', 'category', 'tagsCsv', 'dueDateIso',
+                           'amountInr', 'refCode', 'actionTip', 'reminderDone', 'pinned', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(itemId) && request.auth.uid == userId;
+      }
+    }
+
+    // 4. Community savings leaderboard (PII-free, publicly readable by signed-in users, owner-only write)
+    match /leaderboard/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (
+        request.auth.uid == userId ||
+        (resource != null && resource.data.visibility == 'PUBLIC')
+      );
+      allow list: if isSignedIn() && resource.data.visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'visibility', 'displayName', 'city', 'locality',
+                         'householdMembers', 'monthlySavingsLiters', 'efficiencyPct',
+                         'streakDays', 'badgeTier', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'visibility', 'displayName', 'city', 'locality',
+                         'householdMembers', 'monthlySavingsLiters', 'efficiencyPct',
+                         'streakDays', 'badgeTier', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidLeaderboardEntry(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'visibility', 'displayName', 'city', 'locality',
+                         'householdMembers', 'monthlySavingsLiters', 'efficiencyPct',
+                         'streakDays', 'badgeTier', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 5. JalTube public video feed (signed-in read, owner edit/delete, strict +-1 counter anti-bot guard)
+    match /videos/{videoId} {
+      allow get: if isSignedIn() && isValidId(videoId) && (
+        (resource != null && resource.data.visibility == 'PUBLIC') ||
+        (resource != null && resource.data.ownerId == request.auth.uid)
+      );
+      allow list: if isSignedIn() && resource.data.visibility == 'PUBLIC';
+
+      allow create: if isSignedIn() &&
+                       isValidId(videoId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().visibility == 'PUBLIC' &&
+                       incoming().channelId is string && incoming().channelId.size() >= 1 && incoming().channelId.size() <= 128 &&
+                       incoming().channelName is string && incoming().channelName.size() >= 1 && incoming().channelName.size() <= 60 &&
+                       incoming().title is string && incoming().title.size() >= 3 && incoming().title.size() <= 120 &&
+                       incoming().description is string && incoming().description.size() <= 1500 &&
+                       incoming().category in ['WATER_SAVING', 'HOTEL_TOURS', 'KITCHEN_OPS', 'SHORTS', 'TUTORIALS', 'ECO_TECH'] &&
+                       incoming().tags is string && incoming().tags.size() <= 200 &&
+                       incoming().durationSec is int && incoming().durationSec >= 1 && incoming().durationSec <= 14400 &&
+                       incoming().isShort is bool &&
+                       incoming().thumbnailKey is string && incoming().thumbnailKey.size() <= 80 &&
+                       incoming().viewsCount is int && incoming().viewsCount == 0 &&
+                       incoming().likesCount is int && incoming().likesCount == 0 &&
+                       incoming().dislikesCount is int && incoming().dislikesCount == 0 &&
+                       incoming().commentsCount is int && incoming().commentsCount == 0 &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'ownerId', 'visibility', 'channelId', 'channelName', 'title',
+                         'description', 'category', 'tags', 'durationSec', 'isShort',
+                         'thumbnailKey', 'viewsCount', 'likesCount', 'dislikesCount',
+                         'commentsCount', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'ownerId', 'visibility', 'channelId', 'channelName', 'title',
+                         'description', 'category', 'tags', 'durationSec', 'isShort',
+                         'thumbnailKey', 'viewsCount', 'likesCount', 'dislikesCount',
+                         'commentsCount', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(videoId) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().visibility == existing().visibility &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         // Path A: Owner metadata edit (cannot spoof counters or ownership)
+                         (
+                           request.auth.uid == existing().ownerId &&
+                           incoming().title is string && incoming().title.size() >= 3 && incoming().title.size() <= 120 &&
+                           incoming().description is string && incoming().description.size() <= 1500 &&
+                           incoming().category in ['WATER_SAVING', 'HOTEL_TOURS', 'KITCHEN_OPS', 'SHORTS', 'TUTORIALS', 'ECO_TECH'] &&
+                           incoming().tags is string && incoming().tags.size() <= 200 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'tags', 'updatedAt'])
+                         ) ||
+                         // Path B: Viewer atomic counter delta (anti-bot: max +-1 per field)
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['viewsCount', 'likesCount', 'dislikesCount', 'commentsCount', 'updatedAt']) &&
+                           incoming().viewsCount is int && incoming().viewsCount >= existing().viewsCount && incoming().viewsCount <= existing().viewsCount + 1 &&
+                           incoming().likesCount is int && incoming().likesCount >= 0 && incoming().likesCount >= existing().likesCount - 1 && incoming().likesCount <= existing().likesCount + 1 &&
+                           incoming().dislikesCount is int && incoming().dislikesCount >= 0 && incoming().dislikesCount >= existing().dislikesCount - 1 && incoming().dislikesCount <= existing().dislikesCount + 1 &&
+                           incoming().commentsCount is int && incoming().commentsCount >= 0 && incoming().commentsCount >= existing().commentsCount - 1 && incoming().commentsCount <= existing().commentsCount + 1
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(videoId) && existing().ownerId == request.auth.uid;
+
+      // 5a. Video Comments (signed-in read, owner-authored create, immutable, author-only delete)
+      match /comments/{commentId} {
+        allow get: if isSignedIn() && isValidId(videoId) && isValidId(commentId);
+        allow list: if isSignedIn() && isValidId(videoId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(videoId) &&
+                         isValidId(commentId) &&
+                         incoming().authorId == request.auth.uid &&
+                         incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 50 &&
+                         incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 500 &&
+                         incoming().likesCount is int && incoming().likesCount == 0 &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         incoming().keys().hasAll(['authorId', 'authorName', 'text', 'likesCount', 'createdAt']) &&
+                         incoming().keys().hasOnly(['authorId', 'authorName', 'text', 'likesCount', 'createdAt']);
+
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(videoId) && isValidId(commentId) && existing().authorId == request.auth.uid;
+      }
+    }
+
+    // 6. JalMart public product reviews (signed-in read, author-only create/delete, immutable)
+    match /shop_reviews/{reviewId} {
+      allow get: if isSignedIn() && isValidId(reviewId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(reviewId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().productId is string && isValidId(incoming().productId) &&
+                       incoming().authorName is string && incoming().authorName.size() >= 1 && incoming().authorName.size() <= 50 &&
+                       incoming().rating is int && incoming().rating >= 1 && incoming().rating <= 5 &&
+                       incoming().comment is string && incoming().comment.size() >= 3 && incoming().comment.size() <= 400 &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       incoming().keys().hasAll(['productId', 'authorId', 'authorName', 'rating', 'comment', 'createdAt']) &&
+                       incoming().keys().hasOnly(['productId', 'authorId', 'authorName', 'rating', 'comment', 'createdAt']);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(reviewId) && existing().authorId == request.auth.uid;
+    }
+
+    // 7. JalChat public discovery directory (PII-free: no phone or email stored)
+    match /chat_directory/{userId} {
+      allow get: if isSignedIn() && isValidId(userId);
+      allow list: if isSignedIn();
+
+      allow create, update: if isSignedIn() &&
+                               isValidId(userId) &&
+                               request.auth.uid == userId &&
+                               incoming().userId == userId &&
+                               incoming().userId == request.auth.uid &&
+                               incoming().displayName is string && incoming().displayName.size() >= 1 && incoming().displayName.size() <= 50 &&
+                               incoming().about is string && incoming().about.size() <= 140 &&
+                               incoming().city is string && incoming().city.size() <= 40 &&
+                               incoming().isOnline is bool &&
+                               isValidTimestamp(incoming().lastSeenAt) &&
+                               isValidTimestamp(incoming().updatedAt) &&
+                               incoming().keys().hasAll(['userId', 'displayName', 'about', 'city', 'isOnline', 'lastSeenAt', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['userId', 'displayName', 'about', 'city', 'isOnline', 'lastSeenAt', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+    }
+
+    // 8. JalChat Direct & Group Rooms (strict member-only access)
+    match /chat_rooms/{roomId} {
+      allow get: if isSignedIn() && isValidId(roomId) && (
+        resource == null || request.auth.uid in resource.data.memberIds
+      );
+      allow list: if isSignedIn() && request.auth.uid in resource.data.memberIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       incoming().createdBy == request.auth.uid &&
+                       incoming().roomType in ['DIRECT', 'GROUP'] &&
+                       incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 60 &&
+                       incoming().description is string && incoming().description.size() <= 200 &&
+                       incoming().memberIds is list &&
+                       incoming().memberIds.size() >= 1 &&
+                       incoming().memberIds.size() <= 50 &&
+                       request.auth.uid in incoming().memberIds &&
+                       incoming().adminIds is list &&
+                       incoming().adminIds.size() >= 1 &&
+                       incoming().adminIds.size() <= 20 &&
+                       request.auth.uid in incoming().adminIds &&
+                       incoming().lastMessageText is string && incoming().lastMessageText.size() <= 200 &&
+                       incoming().lastMessageSenderId is string && incoming().lastMessageSenderId.size() <= 128 &&
+                       incoming().lastMessageType in ['TEXT', 'VOICE_NOTE', 'LOCATION', 'CONTACT', 'WATER_REPORT', 'PRODUCT_CARD'] &&
+                       isValidTimestamp(incoming().lastMessageAt) &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       incoming().keys().hasAll([
+                         'roomType', 'name', 'description', 'memberIds', 'adminIds',
+                         'lastMessageText', 'lastMessageSenderId', 'lastMessageType',
+                         'lastMessageAt', 'createdBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'roomType', 'name', 'description', 'memberIds', 'adminIds',
+                         'lastMessageText', 'lastMessageSenderId', 'lastMessageType',
+                         'lastMessageAt', 'createdBy', 'createdAt', 'updatedAt'
+                       ]);
+
+      allow update: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       request.auth.uid in existing().memberIds &&
+                       incoming().createdBy == existing().createdBy &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().roomType == existing().roomType &&
+                       isValidTimestamp(incoming().updatedAt) &&
+                       (
+                         // Path A: Any member updating last message preview
+                         (
+                           incoming().lastMessageText is string && incoming().lastMessageText.size() <= 200 &&
+                           incoming().lastMessageSenderId == request.auth.uid &&
+                           incoming().lastMessageType in ['TEXT', 'VOICE_NOTE', 'LOCATION', 'CONTACT', 'WATER_REPORT', 'PRODUCT_CARD'] &&
+                           isValidTimestamp(incoming().lastMessageAt) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'lastMessageText', 'lastMessageSenderId', 'lastMessageType', 'lastMessageAt', 'updatedAt'
+                           ])
+                         ) ||
+                         // Path B: Group admin updating group metadata or membership
+                         (
+                           existing().roomType == 'GROUP' &&
+                           request.auth.uid in existing().adminIds &&
+                           incoming().name is string && incoming().name.size() >= 1 && incoming().name.size() <= 60 &&
+                           incoming().description is string && incoming().description.size() <= 200 &&
+                           incoming().memberIds is list && incoming().memberIds.size() >= 1 && incoming().memberIds.size() <= 50 &&
+                           incoming().adminIds is list && incoming().adminIds.size() >= 1 && incoming().adminIds.size() <= 20 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'description', 'memberIds', 'adminIds', 'updatedAt'
+                           ])
+                         ) ||
+                         // Path C: Member leaving group (removing only self)
+                         (
+                           existing().roomType == 'GROUP' &&
+                           !(request.auth.uid in incoming().memberIds) &&
+                           incoming().memberIds.size() == existing().memberIds.size() - 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberIds', 'adminIds', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() &&
+                       isValidId(roomId) &&
+                       request.auth.uid in existing().adminIds;
+
+      // 8a. Chat Messages (reply, forward, react, star, read receipts, edit, delete-for-everyone)
+      match /messages/{messageId} {
+        function isRoomMember() {
+          return request.auth.uid in get(/databases/$(database)/documents/chat_rooms/$(roomId)).data.memberIds;
+        }
+
+        allow get: if isSignedIn() && isValidId(roomId) && isValidId(messageId) && isRoomMember();
+        allow list: if isSignedIn() && isValidId(roomId) && isRoomMember();
+
+        allow create: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(messageId) &&
+                         isRoomMember() &&
+                         incoming().senderId == request.auth.uid &&
+                         incoming().senderName is string && incoming().senderName.size() >= 1 && incoming().senderName.size() <= 50 &&
+                         incoming().msgType in ['TEXT', 'VOICE_NOTE', 'LOCATION', 'CONTACT', 'WATER_REPORT', 'PRODUCT_CARD'] &&
+                         incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000 &&
+                         incoming().replyToId is string && incoming().replyToId.size() <= 128 &&
+                         incoming().replyPreview is string && incoming().replyPreview.size() <= 140 &&
+                         incoming().forwarded is bool &&
+                         incoming().durationSec is int && incoming().durationSec >= 0 && incoming().durationSec <= 600 &&
+                         incoming().readBy is list && incoming().readBy.size() <= 50 && request.auth.uid in incoming().readBy &&
+                         incoming().starredBy is list && incoming().starredBy.size() <= 50 &&
+                         incoming().reactions is map && incoming().reactions.size() <= 50 &&
+                         incoming().edited == false &&
+                         incoming().deletedForEveryone == false &&
+                         isValidTimestamp(incoming().createdAt) &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         incoming().keys().hasAll([
+                           'senderId', 'senderName', 'msgType', 'text',
+                           'replyToId', 'replyPreview', 'forwarded', 'durationSec',
+                           'readBy', 'starredBy', 'reactions', 'edited', 'deletedForEveryone',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'senderId', 'senderName', 'msgType', 'text',
+                           'replyToId', 'replyPreview', 'forwarded', 'durationSec',
+                           'readBy', 'starredBy', 'reactions', 'edited', 'deletedForEveryone',
+                           'createdAt', 'updatedAt'
+                         ]);
+
+        allow update: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(messageId) &&
+                         isRoomMember() &&
+                         incoming().senderId == existing().senderId &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidTimestamp(incoming().updatedAt) &&
+                         (
+                           // Path A: Sender editing text message
+                           (
+                             request.auth.uid == existing().senderId &&
+                             existing().deletedForEveryone == false &&
+                             incoming().edited == true &&
+                             incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000 &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['text', 'edited', 'updatedAt'])
+                           ) ||
+                           // Path B: Sender deleting for everyone (soft delete)
+                           (
+                             request.auth.uid == existing().senderId &&
+                             incoming().deletedForEveryone == true &&
+                             incoming().text == 'This message was deleted' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['text', 'deletedForEveryone', 'reactions', 'updatedAt'])
+                           ) ||
+                           // Path C: Any member updating read receipts, star list, or emoji reactions
+                           (
+                             incoming().readBy is list && incoming().readBy.size() <= 50 &&
+                             incoming().starredBy is list && incoming().starredBy.size() <= 50 &&
+                             incoming().reactions is map && incoming().reactions.size() <= 50 &&
+                             incoming().diff(existing()).affectedKeys().hasOnly(['readBy', 'starredBy', 'reactions', 'updatedAt'])
+                           )
+                         );
+
+        allow delete: if isSignedIn() &&
+                         isValidId(roomId) &&
+                         isValidId(messageId) &&
+                         existing().senderId == request.auth.uid;
+      }
+    }
+
+    // 9. JalChat 24-hour Status / Stories updates
+    match /chat_statuses/{statusId} {
+      allow get: if isSignedIn() && isValidId(statusId);
+      allow list: if isSignedIn();
+
+      allow create: if isSignedIn() &&
+                       isValidId(statusId) &&
+                       incoming().ownerId == request.auth.uid &&
+                       incoming().ownerName is string && incoming().ownerName.size() >= 1 && incoming().ownerName.size() <= 50 &&
+                       incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 280 &&
+                       incoming().bgTheme in ['TEAL', 'EMERALD', 'OCEAN', 'SUNSET', 'SLATE'] &&
+                       incoming().viewerIds is list && incoming().viewerIds.size() <= 200 &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       incoming().expiresAt is timestamp && incoming().expiresAt > incoming().createdAt &&
+                       incoming().keys().hasAll(['ownerId', 'ownerName', 'text', 'bgTheme', 'viewerIds', 'createdAt', 'expiresAt']) &&
+                       incoming().keys().hasOnly(['ownerId', 'ownerName', 'text', 'bgTheme', 'viewerIds', 'createdAt', 'expiresAt']);
+
+      allow update: if isSignedIn() &&
+                       isValidId(statusId) &&
+                       incoming().ownerId == existing().ownerId &&
+                       incoming().viewerIds is list && incoming().viewerIds.size() <= 200 &&
+                       incoming().viewerIds.size() >= existing().viewerIds.size() &&
+                       request.auth.uid in incoming().viewerIds &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['viewerIds']);
+
+      allow delete: if isSignedIn() && isValidId(statusId) && existing().ownerId == request.auth.uid;
+    }
+
+    // 10. JalChat Call History Log (participant-only access)
+    match /chat_calls/{callId} {
+      allow get: if isSignedIn() && isValidId(callId) && (
+        request.auth.uid in resource.data.participantIds
+      );
+      allow list: if isSignedIn() && request.auth.uid in resource.data.participantIds;
+
+      allow create: if isSignedIn() &&
+                       isValidId(callId) &&
+                       incoming().callerId == request.auth.uid &&
+                       incoming().participantIds is list &&
+                       incoming().participantIds.size() >= 1 &&
+                       incoming().participantIds.size() <= 2 &&
+                       request.auth.uid in incoming().participantIds &&
+                       incoming().peerName is string && incoming().peerName.size() >= 1 && incoming().peerName.size() <= 60 &&
+                       incoming().peerId is string && incoming().peerId.size() >= 1 && incoming().peerId.size() <= 128 &&
+                       incoming().callType in ['VOICE', 'VIDEO'] &&
+                       incoming().direction in ['OUTGOING', 'INCOMING', 'MISSED'] &&
+                       incoming().durationSec is int && incoming().durationSec >= 0 && incoming().durationSec <= 14400 &&
+                       isValidTimestamp(incoming().createdAt) &&
+                       incoming().keys().hasAll(['callerId', 'peerId', 'peerName', 'participantIds', 'callType', 'direction', 'durationSec', 'createdAt']) &&
+                       incoming().keys().hasOnly(['callerId', 'peerId', 'peerName', 'participantIds', 'callType', 'direction', 'durationSec', 'createdAt']);
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(callId) && request.auth.uid in existing().participantIds;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "JalRaksha",
+  "description": "Smart household water consumption tracking, leak detection alerts, real-time usage dashboard, and community savings leaderboards for urban India.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,170 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private household profile and water conservation preferences owned by a single signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "displayName": { "type": "string", "description": "Household or user display name (1-50 chars)." },
+        "city": { "type": "string", "description": "Indian city name (e.g., Bengaluru, Chennai, Delhi)." },
+        "locality": { "type": "string", "description": "Neighborhood or apartment society name (0-60 chars)." },
+        "householdMembers": { "type": "integer", "description": "Number of residents in the household (1-20)." },
+        "dailyGoalLiters": { "type": "integer", "description": "Target daily household consumption in liters (50-5000)." },
+        "meterMode": { "type": "string", "enum": ["SMART_METER", "MANUAL_LOG"], "description": "Tracking mode for the household." },
+        "totalLitersUsed": { "type": "integer", "description": "Cumulative liters logged by the household." },
+        "totalLitersSaved": { "type": "integer", "description": "Cumulative liters saved through conservation and leak fixes." },
+        "streakDays": { "type": "integer", "description": "Consecutive days meeting the household water goal." },
+        "activeLeaksCount": { "type": "integer", "description": "Current count of open leak alerts." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "city",
+        "locality",
+        "householdMembers",
+        "dailyGoalLiters",
+        "meterMode",
+        "totalLitersUsed",
+        "totalLitersSaved",
+        "streakDays",
+        "activeLeaksCount",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaterLog": {
+      "title": "WaterLog",
+      "description": "Individual household water consumption entry or meter check reading.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "category": { "type": "string", "enum": ["BATHROOM", "KITCHEN", "LAUNDRY", "GARDEN", "DRINKING", "CLEANING", "TANK_REFILL"] },
+        "liters": { "type": "integer", "description": "Water volume logged in liters (1-10000)." },
+        "flowRateLpm": { "type": "number", "description": "Optional flow rate in liters per minute (0-200)." },
+        "note": { "type": "string", "description": "Optional short description (0-140 chars)." },
+        "dayKey": { "type": "string", "description": "Calendar day key in YYYY-MM-DD format." },
+        "source": { "type": "string", "enum": ["MANUAL", "QUICK_TAP", "METER_CHECK"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "category", "liters", "dayKey", "source", "createdAt", "updatedAt"]
+    },
+    "LeakAlert": {
+      "title": "LeakAlert",
+      "description": "Leak or abnormal water consumption spike alert for a household.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "title": { "type": "string", "description": "Short alert title (1-80 chars)." },
+        "location": { "type": "string", "description": "Fixture or room location (1-50 chars)." },
+        "severity": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH", "CRITICAL"] },
+        "estimatedLossLph": { "type": "integer", "description": "Estimated water loss in liters per hour (1-1000)." },
+        "status": { "type": "string", "enum": ["OPEN", "RESOLVED", "DISMISSED"] },
+        "detectionReason": { "type": "string", "description": "Explanation of anomaly or calculation (1-160 chars)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "resolvedAt": { "type": "string", "format": "date-time", "description": "Optional resolution server timestamp." }
+      },
+      "required": ["userId", "title", "location", "severity", "estimatedLossLph", "status", "detectionReason", "createdAt", "updatedAt"]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "PII-free community water savings leaderboard entry readable by signed-in users and writable only by its owner.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID of the owner." },
+        "visibility": { "type": "string", "enum": ["PUBLIC"], "description": "Public visibility flag required for list queries." },
+        "displayName": { "type": "string", "description": "Public household display label (1-50 chars)." },
+        "city": { "type": "string", "description": "Indian city name (1-40 chars)." },
+        "locality": { "type": "string", "description": "Optional public locality or society name (0-60 chars)." },
+        "householdMembers": { "type": "integer", "description": "Resident count for fair efficiency scoring (1-20)." },
+        "monthlySavingsLiters": { "type": "integer", "description": "Liters saved versus CPHEEO 135 LPCD baseline." },
+        "efficiencyPct": { "type": "integer", "description": "Conservation efficiency percentage (0-100)." },
+        "streakDays": { "type": "integer", "description": "Goal streak days." },
+        "badgeTier": { "type": "string", "enum": ["STARTER", "SAVER", "GUARDIAN", "CHAMPION"] },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written via FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId",
+        "visibility",
+        "displayName",
+        "city",
+        "locality",
+        "householdMembers",
+        "monthlySavingsLiters",
+        "efficiencyPct",
+        "streakDays",
+        "badgeTier",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ViralKit": {
+      "title": "ViralKit",
+      "description": "AI-generated cross-platform viral video launch strategy for YouTube, Instagram, and Facebook Page.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "videoName": { "type": "string" },
+        "language": { "type": "string" },
+        "viralTopic": { "type": "string" },
+        "viralScore": { "type": "integer" },
+        "contentSummary": { "type": "string" },
+        "ytTitle": { "type": "string" },
+        "ytAltTitle": { "type": "string" },
+        "ytHook": { "type": "string" },
+        "ytDescription": { "type": "string" },
+        "ytHashtags": { "type": "string" },
+        "ytBestTime": { "type": "string" },
+        "ytStrategy": { "type": "string" },
+        "igHook": { "type": "string" },
+        "igCaption": { "type": "string" },
+        "igHashtags": { "type": "string" },
+        "igCoverTip": { "type": "string" },
+        "igBestTime": { "type": "string" },
+        "igStrategy": { "type": "string" },
+        "fbHeadline": { "type": "string" },
+        "fbPost": { "type": "string" },
+        "fbHashtags": { "type": "string" },
+        "fbBestTime": { "type": "string" },
+        "fbStrategy": { "type": "string" },
+        "growthChecklist": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "videoName", "language", "viralTopic", "viralScore", "contentSummary",
+        "ytTitle", "ytAltTitle", "ytHook", "ytDescription", "ytHashtags", "ytBestTime", "ytStrategy",
+        "igHook", "igCaption", "igHashtags", "igCoverTip", "igBestTime", "igStrategy",
+        "fbHeadline", "fbPost", "fbHashtags", "fbBestTime", "fbStrategy",
+        "growthChecklist", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private household profile documents isolated per authenticated UID."
+    },
+    "/users/{userId}/water_logs/{logId}": {
+      "schema": { "$ref": "#/entities/WaterLog" },
+      "description": "Owner-scoped household water consumption logs and meter checks."
+    },
+    "/users/{userId}/leak_alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/LeakAlert" },
+      "description": "Owner-scoped leak detection alerts with terminal state locking."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "PII-free community water savings leaderboard entries."
+    },
+    "/users/{userId}/viral_kits/{kitId}": {
+      "schema": { "$ref": "#/entities/ViralKit" },
+      "description": "Owner-scoped saved AI viral video launch strategies for YouTube, Instagram, and Facebook."
+    }
+  }
+}
