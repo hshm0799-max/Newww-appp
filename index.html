@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f8f6">
+  <meta name="description" content="JalRaksha helps households track water use, catch leaks and save together.">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <title>JalRaksha — water, made visible</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #172f32;
+      --muted: #748589;
+      --line: #e7edeb;
+      --paper: #fff;
+      --canvas: #f5f8f6;
+      --teal: #087f75;
+      --teal-dark: #075d58;
+      --mint: #e1f3ed;
+      --lime: #d7ed9f;
+      --orange: #e99b54;
+      --shadow: 0 16px 42px rgba(27, 59, 57, .07);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--canvas); color: var(--ink); }
+    button, input, select, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { position: sticky; top: 0; height: 100vh; padding: 27px 18px 20px; background: var(--paper); border-right: 1px solid var(--line); display: flex; flex-direction: column; z-index: 4; }
+    .brand { display: flex; align-items: center; gap: 11px; padding: 0 9px; color: var(--ink); text-decoration: none; }
+    .brand-mark { width: 39px; height: 39px; border-radius: 14px; display: grid; place-items: center; background: var(--teal); color: white; font-size: 21px; box-shadow: 0 6px 15px #087f7530; }
+    .brand-name { font-size: 17px; font-weight: 780; letter-spacing: -.5px; }
+    .brand-name small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; font-weight: 550; letter-spacing: .12em; text-transform: uppercase; }
+    .side-label { margin: 34px 11px 10px; color: #9aa8a8; font-size: 10px; font-weight: 750; letter-spacing: .13em; text-transform: uppercase; }
+    .nav { display: grid; gap: 4px; }
+    .nav-btn { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 11px; text-align: left; color: #728184; background: transparent; font-size: 13px; font-weight: 620; transition: .18s ease; }
+    .nav-btn:hover { background: #f5f8f6; color: var(--ink); }
+    .nav-btn.active { color: var(--teal-dark); background: #eaf5f1; }
+    .nav-icon { width: 21px; text-align: center; font-size: 17px; line-height: 1; }
+    .side-bottom { margin-top: auto; }
+    .side-card { padding: 15px; border: 1px solid #e6efeb; border-radius: 16px; background: linear-gradient(145deg, #f3fbf7, #edf5f2); }
+    .side-card strong { display: block; font-size: 12px; }
+    .side-card p { margin: 6px 0 12px; color: var(--muted); font-size: 11px; line-height: 1.5; }
+    .side-card button { padding: 0; border: 0; color: var(--teal); background: transparent; font-size: 11px; font-weight: 750; }
+    .account { display: flex; align-items: center; gap: 10px; margin-top: 18px; padding: 12px 8px 0; border-top: 1px solid var(--line); }
+    .avatar { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 50%; color: #fff; background: #d18e67; font-size: 13px; font-weight: 750; }
+    .account strong { display: block; max-width: 150px; overflow: hidden; color: var(--ink); font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .account small { color: var(--muted); font-size: 10px; }
+    .main { min-width: 0; }
+    .topbar { height: 76px; padding: 0 clamp(20px, 4vw, 58px); display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.82); }
+    .crumb { color: var(--muted); font-size: 12px; }
+    .crumb strong { color: var(--ink); font-weight: 700; }
+    .top-actions { display: flex; align-items: center; gap: 10px; }
+    .icon-button { position: relative; width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 12px; color: #53676a; background: white; font-size: 16px; }
+    .icon-button:hover { border-color: #b8d5cb; color: var(--teal); }
+    .top-date { color: var(--muted); font-size: 11px; }
+    .content { width: min(1200px, 100%); margin: 0 auto; padding: 34px clamp(20px, 4vw, 58px) 60px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 24px; }
+    .eyebrow { margin-bottom: 8px; color: var(--teal); font-size: 10px; font-weight: 780; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(26px, 3vw, 35px); letter-spacing: -1.2px; line-height: 1.12; }
+    .subtitle { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .button { min-height: 40px; padding: 0 15px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; border-radius: 11px; color: #fff; background: var(--teal); font-size: 12px; font-weight: 740; box-shadow: 0 6px 15px #087f7520; transition: .18s; }
+    .button:hover { background: var(--teal-dark); transform: translateY(-1px); }
+    .button.secondary { color: var(--teal-dark); border: 1px solid #dcebe5; background: #f7fbf9; box-shadow: none; }
+    .button.ghost { min-height: auto; padding: 0; color: var(--teal); background: transparent; box-shadow: none; }
+    .button.small { min-height: 33px; padding: 0 11px; border-radius: 9px; font-size: 11px; }
+    .hero { position: relative; min-height: 258px; overflow: hidden; padding: 31px 34px; display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(270px, .88fr); align-items: center; gap: 24px; border-radius: 23px; color: #fff; background: linear-gradient(110deg, #0d5d58 0%, #087b70 58%, #319c84 100%); box-shadow: 0 18px 40px rgba(14, 102, 91, .16); }
+    .hero:after { content: ""; position: absolute; width: 390px; height: 390px; right: 12%; top: -255px; border: 1px solid #ffffff20; border-radius: 50%; box-shadow: 0 0 0 28px #ffffff09, 0 0 0 66px #ffffff08; pointer-events: none; }
+    .hero-copy { position: relative; z-index: 1; }
+    .hero .eyebrow { color: #b7ead8; }
+    .hero h1 { max-width: 490px; font-size: clamp(28px, 3.5vw, 40px); letter-spacing: -1.5px; }
+    .hero p { max-width: 430px; margin: 12px 0 21px; color: #d1e9e1; font-size: 13px; line-height: 1.6; }
+    .hero .button { color: #155950; background: #eff8d7; box-shadow: none; }
+    .hero .button:hover { background: white; }
+    .hero-meter { position: relative; z-index: 1; justify-self: center; width: min(100%, 295px); padding: 19px 20px 17px; border: 1px solid #ffffff28; border-radius: 19px; background: #ffffff10; backdrop-filter: blur(5px); }
+    .meter-top { display: flex; align-items: center; justify-content: space-between; color: #d7eee6; font-size: 11px; }
+    .meter-top strong { color: white; font-size: 12px; }
+    .meter-number { margin: 14px 0 2px; font-size: 46px; font-weight: 750; letter-spacing: -2px; line-height: 1; }
+    .meter-number span { font-size: 16px; font-weight: 540; letter-spacing: 0; }
+    .meter-note { color: #d3ebe4; font-size: 11px; }
+    .progress { height: 7px; overflow: hidden; margin: 18px 0 8px; border-radius: 10px; background: #ffffff36; }
+    .progress i { height: 100%; display: block; border-radius: inherit; background: #d7ed9f; transition: width .25s ease; }
+    .meter-foot { display: flex; justify-content: space-between; color: #d4ebe4; font-size: 10px; }
+    .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 19px 0 23px; }
+    .stat { min-width: 0; padding: 17px 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); }
+    .stat-label { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 650; }
+    .stat-symbol { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 9px; color: var(--teal); background: #edf7f3; font-size: 14px; }
+    .stat-value { margin-top: 10px; font-size: 23px; font-weight: 760; letter-spacing: -.8px; }
+    .stat-value span { margin-left: 3px; color: var(--muted); font-size: 11px; font-weight: 550; letter-spacing: 0; }
+    .stat-caption { margin-top: 5px; color: var(--muted); font-size: 10px; }
+    .stat-caption.up { color: #16846f; }
+    .grid-two { display: grid; grid-template-columns: minmax(0, 1.22fr) minmax(280px, .78fr); gap: 17px; }
+    .panel { min-width: 0; padding: 21px; border: 1px solid var(--line); border-radius: 17px; background: var(--paper); }
+    .panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 16px; }
+    .panel h2 { margin: 0; font-size: 14px; letter-spacing: -.2px; }
+    .panel-head p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .range { padding: 5px 8px; border: 1px solid var(--line); border-radius: 8px; color: #526669; background: white; font-size: 10px; }
+    .chart { height: 156px; padding: 10px 0 0; display: flex; align-items: flex-end; justify-content: space-around; gap: 12px; border-bottom: 1px solid var(--line); background: repeating-linear-gradient(to bottom, transparent 0, transparent 38px, #eef2f0 39px, transparent 40px); }
+    .chart-day { height: 100%; min-width: 22px; display: flex; align-items: center; justify-content: flex-end; flex-direction: column; gap: 7px; color: #8a999b; font-size: 9px; }
+    .bar-pair { height: 125px; display: flex; align-items: flex-end; gap: 4px; }
+    .bar { width: 13px; min-height: 4px; border-radius: 5px 5px 2px 2px; background: #9dd5c4; transition: height .25s; }
+    .bar.today { background: var(--teal); }
+    .goal-line { align-self: stretch; position: absolute; }
+    .chart-legend { display: flex; justify-content: center; gap: 15px; margin-top: 11px; color: var(--muted); font-size: 9px; }
+    .legend-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #9dd5c4; }
+    .legend-dot.today { background: var(--teal); }
+    .activity-list { display: grid; gap: 0; }
+    .activity { display: flex; align-items: center; gap: 11px; padding: 11px 0; border-top: 1px solid #f0f3f2; }
+    .activity:first-child { border-top: 0; padding-top: 2px; }
+    .activity-icon { flex: 0 0 34px; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: #eff7f3; font-size: 15px; }
+    .activity-body { min-width: 0; flex: 1; }
+    .activity-body strong { display: block; overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+    .activity-body small { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .activity-amount { white-space: nowrap; font-size: 11px; font-weight: 750; }
+    .section-title { margin: 27px 0 13px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .section-title h2 { margin: 0; font-size: 15px; }
+    .section-title p { margin: 4px 0 0; color: var(--muted); font-size: 10px; }
+    .module-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .module-card { padding: 16px; border: 1px solid var(--line); border-radius: 15px; background: white; text-align: left; transition: .18s; }
+    .module-card:hover { border-color: #b8d8cd; transform: translateY(-2px); box-shadow: var(--shadow); }
+    .module-icon { width: 35px; height: 35px; display: grid; place-items: center; margin-bottom: 12px; border-radius: 11px; color: #0c7469; background: #eaf5f0; font-size: 17px; }
+    .module-card strong { display: block; font-size: 11px; }
+    .module-card p { min-height: 30px; margin: 5px 0 10px; color: var(--muted); font-size: 9px; line-height: 1.5; }
+    .module-card span:last-child { color: var(--teal); font-size: 10px; font-weight: 730; }
+    .notice { margin-top: 16px; padding: 11px 13px; display: flex; align-items: flex-start; gap: 9px; border: 1px solid #e9eee6; border-radius: 12px; color: #667878; background: #fbfcf8; font-size: 10px; line-height: 1.5; }
+    .notice strong { color: #526365; }
+    .content-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .alert-card { padding: 17px; border: 1px solid var(--line); border-radius: 15px; background: white; }
+    .alert-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .alert-title { display: flex; align-items: center; gap: 10px; }
+    .alert-title strong { display: block; font-size: 12px; }
+    .alert-title small { display: block; margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .status { padding: 5px 8px; border-radius: 20px; color: #9b6530; background: #fff4e7; font-size: 9px; font-weight: 700; }
+    .status.resolved { color: #26765e; background: #e7f5ed; }
+    .alert-card p { margin: 14px 0; color: #647577; font-size: 11px; line-height: 1.55; }
+    .alert-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 11px; border-top: 1px solid #f0f3f2; color: var(--muted); font-size: 9px; }
+    .leader-list { display: grid; gap: 0; }
+    .leader { display: grid; grid-template-columns: 27px 35px minmax(0, 1fr) auto; align-items: center; gap: 11px; padding: 12px 3px; border-bottom: 1px solid #f0f3f2; }
+    .rank { color: #91a0a0; font-size: 11px; font-weight: 700; text-align: center; }
+    .leader .avatar { width: 33px; height: 33px; flex-basis: 33px; font-size: 11px; }
+    .leader strong { display: block; font-size: 11px; }
+    .leader small { color: var(--muted); font-size: 9px; }
+    .points { color: var(--teal); font-size: 11px; font-weight: 750; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+    .field { display: grid; gap: 6px; }
+    .field.full { grid-column: 1 / -1; }
+    .field label { color: #627376; font-size: 10px; font-weight: 700; }
+    .field input, .field select, .field textarea { width: 100%; min-height: 42px; padding: 10px 12px; border: 1px solid #dfe8e4; border-radius: 10px; outline: none; color: var(--ink); background: white; font-size: 12px; }
+    .field textarea { min-height: 80px; resize: vertical; }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: #55aa96; box-shadow: 0 0 0 3px #087f7517; }
+    .page-card { margin-bottom: 15px; padding: 20px; border: 1px solid var(--line); border-radius: 16px; background: white; }
+    .page-card h2 { margin: 0 0 7px; font-size: 14px; }
+    .page-card p { margin: 0 0 13px; color: var(--muted); font-size: 11px; line-height: 1.65; }
+    .product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 13px; }
+    .product { overflow: hidden; border: 1px solid var(--line); border-radius: 15px; background: white; }
+    .product-art { min-height: 116px; display: grid; place-items: center; background: linear-gradient(135deg, #e1f3ed, #f5f7df); font-size: 38px; }
+    .product-body { padding: 13px; }
+    .product-body strong { display: block; font-size: 11px; }
+    .product-body p { margin: 5px 0 10px; color: var(--muted); font-size: 9px; }
+    .product-body div { display: flex; align-items: center; justify-content: space-between; color: var(--teal); font-size: 11px; font-weight: 750; }
+    .chat-box { min-height: 265px; padding: 17px; display: flex; flex-direction: column; gap: 12px; border-radius: 14px; background: #f2f7f5; }
+    .chat-message { max-width: 78%; padding: 10px 12px; border-radius: 12px; color: #486063; background: white; font-size: 11px; line-height: 1.5; }
+    .chat-message.own { align-self: flex-end; color: white; background: var(--teal); }
+    .chat-form { display: flex; gap: 8px; margin-top: 11px; }
+    .chat-form input { flex: 1; min-width: 0; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; font-size: 11px; }
+    .map-placeholder { min-height: 230px; padding: 20px; display: grid; place-items: center; overflow: hidden; border-radius: 14px; color: #326863; background: radial-gradient(ellipse at 30% 42%, #d2e8d9 0 12%, transparent 13%), radial-gradient(ellipse at 64% 62%, #d5e8d6 0 17%, transparent 18%), repeating-linear-gradient(45deg, #eef2e7 0 14px, #e8eee1 15px 16px); text-align: center; }
+    .map-placeholder strong { display: block; margin-top: 8px; font-size: 12px; }
+    .map-placeholder small { display: block; margin-top: 5px; color: #70827b; font-size: 10px; }
+    .empty { padding: 25px 10px; color: var(--muted); text-align: center; font-size: 11px; }
+    dialog { width: min(440px, calc(100vw - 30px)); padding: 0; border: 0; border-radius: 18px; box-shadow: 0 25px 80px #102f2d35; }
+    dialog::backdrop { background: #0d292899; backdrop-filter: blur(3px); }
+    .dialog-head { padding: 19px 20px 14px; display: flex; align-items: flex-start; justify-content: space-between; border-bottom: 1px solid var(--line); }
+    .dialog-head h2 { margin: 0; font-size: 16px; }
+    .dialog-head p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+    .dialog-body { padding: 17px 20px 20px; }
+    .dialog-actions { margin-top: 16px; display: flex; justify-content: flex-end; gap: 8px; }
+    .toast { position: fixed; right: 22px; bottom: 22px; z-index: 9; max-width: calc(100vw - 44px); padding: 12px 16px; border-radius: 12px; color: white; background: #153d3b; box-shadow: var(--shadow); font-size: 11px; opacity: 0; pointer-events: none; transform: translateY(8px); transition: .2s; }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .mobile-brand, .mobile-nav { display: none; }
+    @media (max-width: 950px) {
+      .app { grid-template-columns: 210px minmax(0, 1fr); }
+      .sidebar { padding-inline: 13px; }
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .module-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .hero { grid-template-columns: minmax(0, 1fr) minmax(230px, .8fr); padding: 27px; }
+      .content { padding-inline: 27px; }
+      .topbar { padding-inline: 27px; }
+    }
+    @media (max-width: 680px) {
+      .app { display: block; padding-bottom: 68px; }
+      .sidebar { display: none; }
+      .topbar { height: 60px; padding: 0 17px; }
+      .mobile-brand { display: flex; align-items: center; gap: 8px; color: var(--ink); font-size: 13px; font-weight: 760; }
+      .mobile-brand .brand-mark { width: 30px; height: 30px; border-radius: 10px; font-size: 16px; }
+      .top-date { display: none; }
+      .content { padding: 24px 16px 35px; }
+      .page-heading { align-items: flex-start; flex-direction: column; margin-bottom: 18px; }
+      .page-heading > .button { align-self: stretch; }
+      .hero { grid-template-columns: 1fr; gap: 21px; padding: 24px 21px; border-radius: 19px; }
+      .hero h1 { font-size: 29px; }
+      .hero-meter { justify-self: stretch; width: 100%; }
+      .meter-number { font-size: 40px; }
+      .stats { gap: 9px; margin: 13px 0 18px; }
+      .stat { padding: 13px; border-radius: 13px; }
+      .stat-value { font-size: 20px; }
+      .grid-two { grid-template-columns: 1fr; gap: 12px; }
+      .panel { padding: 16px; }
+      .module-grid { gap: 8px; }
+      .module-card { padding: 13px; }
+      .content-grid { grid-template-columns: 1fr; }
+      .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mobile-nav { position: fixed; right: 0; bottom: 0; left: 0; z-index: 5; padding: 7px 8px max(7px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(5, 1fr); border-top: 1px solid var(--line); background: #ffffffed; backdrop-filter: blur(10px); }
+      .mobile-nav .nav-btn { padding: 5px 3px; display: flex; flex-direction: column; gap: 4px; border-radius: 9px; text-align: center; font-size: 9px; }
+      .mobile-nav .nav-icon { font-size: 17px; }
+      .toast { right: 12px; bottom: 79px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <a class="brand" href="#home" aria-label="JalRaksha home">
+        <span class="brand-mark">≈</span><span class="brand-name">JalRaksha<small>every drop matters</small></span>
+      </a>
+      <div class="side-label">Workspace</div>
+      <nav class="nav" id="sideNav" aria-label="Main navigation"></nav>
+      <div class="side-bottom">
+        <div class="side-card"><strong>A little less, every day.</strong><p>Small water-saving habits add up to a healthier home and community.</p><button data-nav="tutorial">Explore water-smart tips →</button></div>
+        <div class="account"><div class="avatar" id="sideAvatar">H</div><div><strong id="sideName">My household</strong><small id="sideCity">Bengaluru</small></div></div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div class="mobile-brand"><span class="brand-mark">≈</span> JalRaksha</div>
+        <div class="crumb"><span id="crumbParent">Workspace</span> &nbsp;/&nbsp; <strong id="crumbCurrent">Overview</strong></div>
+        <div class="top-actions"><span class="top-date" id="topDate"></span><button class="icon-button" id="quickLog" aria-label="Add water log" title="Add water log">＋</button></div>
+      </header>
+      <section class="content" id="page" aria-live="polite"></section>
+    </main>
+  </div>
+  <nav class="mobile-nav" id="mobileNav" aria-label="Main navigation"></nav>
+  <dialog id="logDialog">
+    <form id="logForm">
+      <div class="dialog-head"><div><h2>Log water use</h2><p>Keep a simple record of today's water use.</p></div><button type="button" class="icon-button" data-close-dialog aria-label="Close">×</button></div>
+      <div class="dialog-body">
+        <div class="form-grid">
+          <div class="field"><label for="logCategory">Activity</label><select id="logCategory" required><option>Shower</option><option>Cooking</option><option>Drinking</option><option>Laundry</option><option>Dishwashing</option><option>Garden</option><option>Other</option></select></div>
+          <div class="field"><label for="logAmount">Water used (litres)</label><input id="logAmount" type="number" min="0.1" max="5000" step="0.1" placeholder="e.g. 45" required></div>
+          <div class="field full"><label for="logNote">Note (optional)</label><input id="logNote" maxlength="80" placeholder="Add a short note"></div>
+        </div>
+        <div class="dialog-actions"><button type="button" class="button secondary" data-close-dialog>Cancel</button><button type="submit" class="button">Save water log</button></div>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    "use strict";
+    const STORAGE_KEY = "jalraksha-web-v1";
+    const today = new Date();
+    const isoDay = (date) => {
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return local.toISOString().slice(0, 10);
+    };
+    const dateKey = isoDay(today);
+    const seedLogs = [];
+    for (let offset = 6; offset >= 0; offset--) {
+      const date = new Date(today);
+      date.setDate(today.getDate() - offset);
+      const base = [168, 205, 182, 232, 190, 160, 138][6 - offset];
+      seedLogs.push({ id: `seed-${offset}`, date: isoDay(date), category: "Household use", amount: base, note: "Daily household total", createdAt: new Date(date).toISOString() });
+    }
+    const seed = {
+      profile: { name: "Your Household", city: "Bengaluru", locality: "" },
+      goal: 250,
+      logs: seedLogs,
+      alerts: [
+        { id: "alert-tap", title: "Kitchen tap running overnight", place: "Kitchen · Today, 6:20 AM", detail: "A small overnight flow was noticed. Check the tap washer and under-sink connections.", status: "Open" },
+        { id: "alert-meter", title: "Unusual water use detected", place: "Main meter · Yesterday, 9:15 PM", detail: "Usage was higher than your household's typical evening pattern.", status: "Open" }
+      ],
+      messages: []
+    };
+    function loadState() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (!saved) return structuredClone(seed);
+      try {
+        const parsed = JSON.parse(saved);
+        if (!parsed || typeof parsed !== "object" || !Array.isArray(parsed.logs) || !parsed.profile) throw new Error("Stored app data has an invalid shape");
+        return { ...structuredClone(seed), ...parsed, profile: { ...seed.profile, ...parsed.profile }, alerts: Array.isArray(parsed.alerts) ? parsed.alerts : seed.alerts, messages: Array.isArray(parsed.messages) ? parsed.messages : [] };
+      } catch (error) {
+        console.warn("JalRaksha could not read saved browser data; starting with sample data.", error);
+        return structuredClone(seed);
+      }
+    }
+    let state = loadState();
+    function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    const navItems = [
+      ["home", "Overview", "⌂"], ["leaks", "Leak alerts", "⌁"], ["community", "Community", "✦"], ["studio", "Water studio", "✳"], ["profile", "Household", "◉"]
+    ];
+    const moduleItems = [
+      ["hospitality", "Hospitality hub", "⌂", "Water-smart tools for hotels and cafés."],
+      ["digital-menu", "Digital menu", "▤", "Build a simple QR-ready restaurant menu."],
+      ["rewards", "Rewards", "♧", "Turn water-saving habits into rewards."],
+      ["jaltube", "JalTube", "▷", "Learn with short, practical water videos."],
+      ["jalmart", "JalMart", "▣", "Discover efficient water-saving products."],
+      ["jalchat", "JalChat", "◌", "Share ideas with your local community."],
+      ["jalmaps", "JalMaps", "⌖", "Explore water resources around you."],
+      ["oneflow", "OneFlow", "✳", "Plan one small water-saving action."],
+      ["tutorial", "Getting started", "▷", "A quick guide to your JalRaksha workspace."]
+    ];
+    const labels = Object.fromEntries([...navItems, ...moduleItems].map(([id, label]) => [id, label]));
+    let currentView = location.hash.slice(1) || "home";
+    let toastTimer;
+    function esc(value) { return String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+    function initials(name) { return (name.trim().split(/\s+/).slice(0, 2).map((part) => part[0] || "").join("") || "H").toUpperCase(); }
+    function todayLogs() { return state.logs.filter((log) => log.date === dateKey); }
+    function todayTotal() { return todayLogs().reduce((sum, log) => sum + Number(log.amount || 0), 0); }
+    function weeklyValues() {
+      return Array.from({ length: 7 }, (_, index) => {
+        const date = new Date(today);
+        date.setDate(today.getDate() - (6 - index));
+        const key = isoDay(date);
+        return { date, value: state.logs.filter((log) => log.date === key).reduce((sum, log) => sum + Number(log.amount || 0), 0) };
+      });
+    }
+    function navMarkup() {
+      return navItems.map(([id, label, icon]) => `<button class="nav-btn ${currentView === id ? "active" : ""}" data-nav="${id}" ${currentView === id ? 'aria-current="page"' : ""}><span class="nav-icon">${icon}</span>${label}</button>`).join("");
+    }
+    function syncChrome() {
+      document.getElementById("sideNav").innerHTML = navMarkup();
+      document.getElementById("mobileNav").innerHTML = navMarkup();
+      const name = state.profile.name || "Your Household";
+      document.getElementById("sideName").textContent = name;
+      document.getElementById("sideCity").textContent = [state.profile.city, state.profile.locality].filter(Boolean).join(" · ") || "Set your location";
+      document.getElementById("sideAvatar").textContent = initials(name);
+      document.getElementById("crumbCurrent").textContent = labels[currentView] || "Overview";
+      document.getElementById("crumbParent").textContent = moduleItems.some(([id]) => id === currentView) ? "Explore" : "Workspace";
+      document.getElementById("topDate").textContent = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short" }).format(today);
+    }
+    function go(view) {
+      currentView = labels[view] ? view : "home";
+      history.replaceState(null, "", `#${currentView}`);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+    function showToast(message) {
+      const node = document.getElementById("toast");
+      node.textContent = message;
+      node.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => node.classList.remove("show"), 2600);
+    }
+    function openLog() { document.getElementById("logDialog").showModal(); }
+    function formatLitres(value) { return new Intl.NumberFormat("en-IN", { maximumFractionDigits: 1 }).format(value); }
+    function pageHeader(eyebrow, title, description, button = "") {
+      return `<div class="page-heading"><div><div class="eyebrow">${eyebrow}</div><h1>${title}</h1><p class="subtitle">${description}</p></div>${button}</div>`;
+    }
+    function moduleCards() {
+      return `<div class="module-grid">${moduleItems.map(([id, title, icon, description]) => `<button class="module-card" data-nav="${id}"><span class="module-icon">${icon}</span><strong>${title}</strong><p>${description}</p><span>Open module →</span></button>`).join("")}</div>`;
+    }
+    function dashboard() {
+      const total = todayTotal();
+      const progress = Math.min(100, Math.round(total / Math.max(1, state.goal) * 100));
+      const week = weeklyValues();
+      const avg = Math.round(week.reduce((sum, day) => sum + day.value, 0) / 7);
+      const logRows = [...todayLogs()].sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt))).slice(0, 4);
+      return `
+        <section class="hero">
+          <div class="hero-copy"><div class="eyebrow">Your water, at a glance</div><h1>Namaste, ${esc(state.profile.name || "Your Household")}.</h1><p>Make every drop count. See how your household is doing today and find one easy way to save.</p><button class="button" data-action="log">＋ &nbsp;Log water use</button></div>
+          <div class="hero-meter"><div class="meter-top"><span>Today's household use</span><strong>${progress}% of goal</strong></div><div class="meter-number">${formatLitres(total)} <span>litres</span></div><div class="meter-note">${formatLitres(Math.max(0, state.goal - total))} litres left to your daily goal</div><div class="progress" role="progressbar" aria-label="Daily water goal" aria-valuenow="${progress}" aria-valuemin="0" aria-valuemax="100"><i style="width:${progress}%"></i></div><div class="meter-foot"><span>0 L</span><span>Daily goal ${formatLitres(state.goal)} L</span></div></div>
+        </section>
+        <div class="stats">
+          <article class="stat"><div class="stat-label">7-day average <span class="stat-symbol">↗</span></div><div class="stat-value">${formatLitres(avg)}<span>L / day</span></div><div class="stat-caption up">Your household's recent pace</div></article>
+          <article class="stat"><div class="stat-label">Water saved <span class="stat-symbol">♧</span></div><div class="stat-value">${Math.max(0, Math.round((state.goal - avg) * 30))}<span>L est. this month</span></div><div class="stat-caption">Estimated against your ${formatLitres(state.goal)} L daily goal</div></article>
+          <article class="stat"><div class="stat-label">Reward points <span class="stat-symbol">✦</span></div><div class="stat-value">${Math.max(120, Math.round((state.logs.length + 12) * 15))}<span>pts</span></div><div class="stat-caption">Earn points for mindful habits</div></article>
+          <article class="stat"><div class="stat-label">Open alerts <span class="stat-symbol">⌁</span></div><div class="stat-value">${state.alerts.filter((a) => a.status === "Open").length}<span>alerts</span></div><div class="stat-caption">Review possible leaks</div></article>
+        </div>
+        <div class="grid-two">
+          <article class="panel"><div class="panel-head"><div><h2>Weekly water use</h2><p>A little progress, day by day</p></div><span class="range">Last 7 days</span></div><div class="chart" role="img" aria-label="Water use by day for the last week">${week.map((day, index) => { const height = Math.max(4, Math.min(100, day.value / Math.max(state.goal * 1.55, 1) * 100)); return `<div class="chart-day"><div class="bar-pair"><i class="bar ${index === 6 ? "today" : ""}" style="height:${height}%"></i></div><span>${new Intl.DateTimeFormat("en-IN", { weekday: "short" }).format(day.date)}</span></div>`; }).join("")}</div><div class="chart-legend"><span><i class="legend-dot today"></i>Today</span><span><i class="legend-dot"></i>Previous days</span></div></article>
+          <article class="panel"><div class="panel-head"><div><h2>Today's activity</h2><p>Your latest water logs</p></div><button class="button ghost small" data-nav="leaks">View alerts →</button></div><div class="activity-list">${logRows.length ? logRows.map((log) => `<div class="activity"><span class="activity-icon">${({ Shower: "♨", Cooking: "♧", Drinking: "◉", Laundry: "◌", Dishwashing: "▤", Garden: "❋" })[log.category] || "≈"}</span><div class="activity-body"><strong>${esc(log.category)}</strong><small>${esc(log.note || new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" }).format(new Date(log.createdAt)))}</small></div><span class="activity-amount">${formatLitres(log.amount)} L</span></div>`).join("") : `<div class="empty">No water logged today yet. Add your first activity.</div>`}</div></article>
+        </div>
+        <div class="section-title"><div><h2>Explore JalRaksha</h2><p>Helpful spaces for your home, neighbourhood and business.</p></div></div>
+        ${moduleCards()}
+        <div class="notice"><span>ⓘ</span><span><strong>Browser preview:</strong> Your entries are saved on this device only. Sign-in and cloud sync are not configured for this web version.</span></div>`;
+    }
+    function leaksPage() {
+      const alerts = state.alerts;
+      return `${pageHeader("Stay water-wise", "Leak alerts", "Review unusual water patterns and keep small issues from becoming big ones.", `<button class="button secondary" data-action="check-leaks">↻ &nbsp;Check activity</button>`)}
+        <div class="stats"><article class="stat"><div class="stat-label">Needs attention <span class="stat-symbol">!</span></div><div class="stat-value">${alerts.filter((a) => a.status === "Open").length}<span>open</span></div><div class="stat-caption">Review and mark resolved</div></article><article class="stat"><div class="stat-label">Household water goal <span class="stat-symbol">≈</span></div><div class="stat-value">${formatLitres(state.goal)}<span>L / day</span></div><div class="stat-caption">Change this in Household settings</div></article></div>
+        ${alerts.length ? `<div class="content-grid">${alerts.map((alert) => `<article class="alert-card"><div class="alert-top"><div class="alert-title"><span class="module-icon">⌁</span><div><strong>${esc(alert.title)}</strong><small>${esc(alert.place)}</small></div></div><span class="status ${alert.status === "Resolved" ? "resolved" : ""}">${esc(alert.status)}</span></div><p>${esc(alert.detail)}</p><div class="alert-foot"><span>JalRaksha pattern watch</span>${alert.status === "Open" ? `<button class="button secondary small" data-resolve="${esc(alert.id)}">Mark resolved</button>` : `<span>Thanks for checking</span>`}</div></article>`).join("")}</div>` : `<article class="panel empty">No alerts right now. Your home is looking good.</article>`}
+        <div class="notice"><span>ⓘ</span><span>These are sample alerts in this browser preview. Automatic sensor and meter detection requires a connected device.</span></div>`;
+    }
+    function communityPage() {
+      const board = [["1", "Ananya Rao", "Koramangala", "1,840", "#cf8d70"], ["2", "Rahul Mehta", "Indiranagar", "1,620", "#7d9fbb"], ["3", "Meera Iyer", "Jayanagar", "1,480", "#8ba98c"], ["4", state.profile.name || "Your Household", state.profile.city || "Your neighbourhood", "1,260", "#987ab0"], ["5", "Kabir Shah", "HSR Layout", "1,120", "#cbab62"]];
+      return `${pageHeader("Better together", "Community board", "Celebrate the neighbours making thoughtful water choices.", `<button class="button" data-action="share-savings">↗ &nbsp;Share a tip</button>`)}
+        <div class="grid-two"><article class="panel"><div class="panel-head"><div><h2>This week's water savers</h2><p>Friendly inspiration from your neighbourhood</p></div><span class="range">This week</span></div><div class="leader-list">${board.map(([rank, name, city, points, color]) => `<div class="leader"><span class="rank">${rank}</span><span class="avatar" style="background:${color}">${esc(initials(name))}</span><div><strong>${esc(name)}</strong><small>${esc(city)}</small></div><span class="points">${points} pts</span></div>`).join("")}</div></article><article class="panel"><div class="panel-head"><div><h2>Community water tip</h2><p>A small change can make a real difference</p></div></div><div class="page-card" style="margin:0;background:#f3f9f5"><div class="module-icon">❋</div><h2>Give your plants a morning drink</h2><p>Water plants early or late in the day so less moisture evaporates. Reuse leftover water from rinsing vegetables where you can.</p><button class="button secondary small" data-action="save-tip">Save this tip</button></div></article></div>
+        <div class="notice"><span>ⓘ</span><span>Leaderboard entries shown here are example content. Community sharing and synced rankings need a configured service.</span></div>`;
+    }
+    function studioPage() {
+      return `${pageHeader("Ideas into action", "Water studio", "Try one practical idea to make your household more water-wise.", `<button class="button secondary" data-nav="oneflow">✳ &nbsp;Open OneFlow</button>`)}
+        <div class="grid-two"><article class="panel"><div class="panel-head"><div><h2>Your weekly water check-in</h2><p>Start with the activities that use the most water</p></div><span class="range">This week</span></div><div class="activity-list"><div class="activity"><span class="activity-icon">♨</span><div class="activity-body"><strong>Shorten one shower</strong><small>A 2-minute reduction can save around 20 litres</small></div><button class="button secondary small" data-action="studio-tip">Try it</button></div><div class="activity"><span class="activity-icon">▤</span><div class="activity-body"><strong>Run full laundry loads</strong><small>Wait until your machine is full before starting</small></div><button class="button secondary small" data-action="studio-tip">Try it</button></div><div class="activity"><span class="activity-icon">❋</span><div class="activity-body"><strong>Reuse rinse water</strong><small>Give balcony plants a second use for clean water</small></div><button class="button secondary small" data-action="studio-tip">Try it</button></div></div></article><article class="panel"><div class="panel-head"><div><h2>Your goal</h2><p>Make a realistic plan for your household</p></div></div><form id="goalForm"><div class="field"><label for="goalInput">Daily water goal (litres)</label><input id="goalInput" type="number" min="20" max="5000" step="10" value="${esc(state.goal)}" required></div><div style="margin-top:13px"><button class="button">Update daily goal</button></div></form></article></div>
+        <div class="section-title"><div><h2>Tools for a water-smart life</h2><p>Explore helpful tools from across JalRaksha.</p></div></div>${moduleCards()}`;
+    }
+    function profilePage() {
+      return `${pageHeader("Your home, your settings", "Household profile", "Personalise your dashboard and set a water goal that works for your home.")}
+        <article class="panel" style="max-width:680px"><form id="profileForm"><div class="form-grid"><div class="field full"><label for="profileName">Household name</label><input id="profileName" maxlength="60" value="${esc(state.profile.name)}" required></div><div class="field"><label for="profileCity">City</label><input id="profileCity" maxlength="50" value="${esc(state.profile.city)}" placeholder="e.g. Bengaluru"></div><div class="field"><label for="profileLocality">Neighbourhood</label><input id="profileLocality" maxlength="50" value="${esc(state.profile.locality)}" placeholder="e.g. Indiranagar"></div><div class="field full"><label for="profileGoal">Daily water goal (litres)</label><input id="profileGoal" type="number" min="20" max="5000" step="10" value="${esc(state.goal)}" required></div></div><div style="margin-top:17px"><button class="button">Save household</button></div></form><div class="notice"><span>ⓘ</span><span>Profile and water records are stored in this browser only. Avoid using a shared device if you want to keep this information private.</span></div></article>`;
+    }
+    function modulePage(view) {
+      const config = moduleItems.find(([id]) => id === view);
+      if (!config) return dashboard();
+      const [, title, icon, description] = config;
+      const intro = pageHeader("Explore JalRaksha", title, description);
+      if (view === "jalmart") return `${intro}<div class="product-grid">${[["🚿", "Efficient shower head", "Save water without giving up comfort.", "₹1,299"], ["💧", "Tap aerator", "Use less water at the kitchen sink.", "₹349"], ["♧", "Smart water meter", "Understand your household's daily use.", "₹2,499"]].map(([art, name, desc, price]) => `<article class="product"><div class="product-art">${art}</div><div class="product-body"><strong>${name}</strong><p>${desc}</p><div><span>${price}</span><button class="button secondary small" data-action="product">View item</button></div></div></article>`).join("")}</div><div class="notice"><span>ⓘ</span><span>Sample products for preview only. Checkout and delivery are not connected.</span></div>`;
+      if (view === "jalchat") return `${intro}<article class="panel"><div class="panel-head"><div><h2>Neighbourhood water chat</h2><p>Exchange a practical idea with your community</p></div><span class="status resolved">Preview</span></div><div class="chat-box"><div class="chat-message">We started collecting rainwater for our balcony plants. It's been really useful! <small> · Ananya</small></div><div class="chat-message own">Great idea — I'm going to try this too.</div>${state.messages.map((message) => `<div class="chat-message own">${esc(message.text)}</div>`).join("")}</div><form class="chat-form" id="chatForm"><input name="message" maxlength="220" placeholder="Share a water-saving idea…" required aria-label="Your message"><button class="button small">Send</button></form></article><div class="notice"><span>ⓘ</span><span>Messages are stored only in this browser preview and are not sent to other people.</span></div>`;
+      if (view === "jalmaps") return `${intro}<article class="panel"><div class="map-placeholder"><div><span style="font-size:28px">⌖</span><strong>${esc(state.profile.city || "Your city")} water map</strong><small>Explore nearby water resources and refill points</small></div></div><div class="section-title"><div><h2>Nearby resources</h2><p>Example locations around your city</p></div></div><div class="activity-list"><div class="activity"><span class="activity-icon">♧</span><div class="activity-body"><strong>Community rainwater garden</strong><small>1.2 km · Public green space</small></div><span class="status resolved">Open</span></div><div class="activity"><span class="activity-icon">◉</span><div class="activity-body"><strong>Drinking water refill station</strong><small>800 m · Bengaluru</small></div><span class="status resolved">Open</span></div></div></article><div class="notice"><span>ⓘ</span><span>Map pins are sample content. Live maps and location services are not configured in this web preview.</span></div>`;
+      if (view === "digital-menu") return `${intro}<article class="panel" style="max-width:760px"><div class="panel-head"><div><h2>Digital menu preview</h2><p>Create a simple water-conscious menu for your café or hotel.</p></div><span class="status resolved">Sample menu</span></div><div class="activity-list"><div class="activity"><span class="activity-icon">🥗</span><div class="activity-body"><strong>Seasonal garden bowl</strong><small>Local produce · ₹240</small></div><span class="status resolved">Available</span></div><div class="activity"><span class="activity-icon">🍋</span><div class="activity-body"><strong>Fresh lime water</strong><small>House special · ₹80</small></div><span class="status resolved">Available</span></div><div class="activity"><span class="activity-icon">🍲</span><div class="activity-body"><strong>Millet lunch plate</strong><small>Seasonal menu · ₹190</small></div><span class="status resolved">Available</span></div></div><div style="margin-top:15px"><button class="button" data-action="menu-preview">＋ &nbsp;Add a menu item</button></div></article><div class="notice"><span>ⓘ</span><span>Menu entries and QR publishing are a browser preview; restaurant publishing is not connected.</span></div>`;
+      const content = {
+        hospitality: ["A more thoughtful stay", "A practical toolkit for hotels, cafés and hospitality teams.", ["Track daily water use across your property", "Spot unusual use before it becomes waste", "Share sustainability tips with guests"], "Hospitality workspace"],
+        rewards: ["Good habits deserve a little celebration", "Build simple water-saving routines and keep an eye on your reward points.", ["Log water use to build awareness", "Explore this week's community water tip", "Check your points on the overview"], "Open rewards wallet"],
+        jaltube: ["Learn in a few minutes", "Short, practical lessons for more water-smart homes and businesses.", ["A simple guide to rainwater harvesting", "Water-wise habits for your kitchen", "Reuse water safely around the home"], "Browse learning videos"],
+        oneflow: ["One small change. One better flow.", "Choose one manageable action and make it part of your week.", ["Turn off the tap while brushing", "Check one tap for drips today", "Water plants during cooler hours"], "Choose my action"],
+        tutorial: ["Welcome to your water dashboard", "Start with a few easy steps to understand and improve your household's water use.", ["Log a water activity to build a daily picture", "Review alerts if something seems unusual", "Set a household goal that feels achievable"], "Got it"]
+      }[view] || [description, description, [], "Get started"];
+      return `${intro}<div class="grid-two"><article class="panel"><div class="panel-head"><div><h2>${content[0]}</h2><p>${content[1]}</p></div><span class="module-icon">${icon}</span></div><div class="activity-list">${content[2].map((item, index) => `<div class="activity"><span class="activity-icon">${["≈", "✦", "♧"][index % 3]}</span><div class="activity-body"><strong>${item}</strong><small>Simple steps for a more water-conscious day</small></div></div>`).join("")}</div><div style="margin-top:16px"><button class="button" data-action="module-action">${content[3]} →</button></div></article><article class="panel"><div class="panel-head"><div><h2>Made for your household</h2><p>JalRaksha brings water care into everyday life.</p></div></div><p class="subtitle">Your current daily goal is <strong>${formatLitres(state.goal)} litres</strong>. See your activity, set small goals and keep the conversation going at home.</p><div style="margin-top:18px"><button class="button secondary" data-nav="home">Back to overview</button></div></article></div><div class="notice"><span>ⓘ</span><span>This module is available as an interactive browser preview. Features that need a connected backend or external service are not enabled.</span></div>`;
+    }
+    function render() {
+      syncChrome();
+      const page = document.getElementById("page");
+      if (currentView === "home") page.innerHTML = dashboard();
+      else if (currentView === "leaks") page.innerHTML = leaksPage();
+      else if (currentView === "community") page.innerHTML = communityPage();
+      else if (currentView === "studio") page.innerHTML = studioPage();
+      else if (currentView === "profile") page.innerHTML = profilePage();
+      else page.innerHTML = modulePage(currentView);
+    }
+    document.addEventListener("click", (event) => {
+      const nav = event.target.closest("[data-nav]");
+      if (nav) { go(nav.dataset.nav); return; }
+      const close = event.target.closest("[data-close-dialog]");
+      if (close) { document.getElementById("logDialog").close(); return; }
+      const resolve = event.target.closest("[data-resolve]");
+      if (resolve) {
+        const alert = state.alerts.find((item) => item.id === resolve.dataset.resolve);
+        if (!alert) return;
+        alert.status = "Resolved";
+        persist(); render(); showToast("Alert marked as resolved.");
+        return;
+      }
+      const action = event.target.closest("[data-action]")?.dataset.action;
+      if (!action) return;
+      if (action === "log") openLog();
+      else if (action === "check-leaks") showToast("You're all caught up on the latest activity.");
+      else if (action === "share-savings") showToast("Community sharing will be available when cloud sync is connected.");
+      else if (action === "save-tip") showToast("Tip saved for this visit.");
+      else if (action === "studio-tip") showToast("Nice choice. Try it this week and log your water use.");
+      else if (action === "product") showToast("Product details and checkout are not connected in this preview.");
+      else if (action === "menu-preview") showToast("Menu editing will be available in the connected hospitality workspace.");
+      else if (action === "module-action") showToast("Great choice. This preview keeps your activity on this device.");
+    });
+    document.getElementById("quickLog").addEventListener("click", openLog);
+    document.getElementById("logForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const amount = Number(document.getElementById("logAmount").value);
+      if (!Number.isFinite(amount) || amount <= 0 || amount > 5000) { showToast("Enter an amount between 0.1 and 5,000 litres."); return; }
+      state.logs.push({ id: crypto.randomUUID(), date: dateKey, category: document.getElementById("logCategory").value, amount, note: document.getElementById("logNote").value.trim(), createdAt: new Date().toISOString() });
+      persist();
+      document.getElementById("logDialog").close();
+      event.target.reset();
+      render();
+      showToast("Water use logged successfully.");
+    });
+    document.getElementById("page").addEventListener("submit", (event) => {
+      if (event.target.id === "profileForm") {
+        event.preventDefault();
+        const name = document.getElementById("profileName").value.trim();
+        const goal = Number(document.getElementById("profileGoal").value);
+        if (!name || !Number.isFinite(goal) || goal < 20 || goal > 5000) { showToast("Add a household name and a goal between 20 and 5,000 litres."); return; }
+        state.profile = { name, city: document.getElementById("profileCity").value.trim(), locality: document.getElementById("profileLocality").value.trim() };
+        state.goal = goal; persist(); render(); showToast("Household details saved.");
+      } else if (event.target.id === "goalForm") {
+        event.preventDefault();
+        const goal = Number(document.getElementById("goalInput").value);
+        if (!Number.isFinite(goal) || goal < 20 || goal > 5000) { showToast("Choose a daily goal between 20 and 5,000 litres."); return; }
+        state.goal = goal; persist(); render(); showToast("Daily goal updated.");
+      } else if (event.target.id === "chatForm") {
+        event.preventDefault();
+        const input = event.target.elements.message;
+        const text = input.value.trim();
+        if (!text) return;
+        state.messages.push({ id: crypto.randomUUID(), text });
+        persist(); render(); showToast("Message saved on this device.");
+      }
+    });
+    window.addEventListener("hashchange", () => { currentView = location.hash.slice(1) || "home"; render(); });
+    render();
+  </script>
+</body>
+</html>
